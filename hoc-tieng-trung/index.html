@@ -102,7 +102,7 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=20261129f">
+<link rel="stylesheet" href="theme.css?v=20261129g">
 </head>
 <body>
 <div class="wrap">
@@ -131,7 +131,7 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <script src="avatars-data.js"></script>
 <script src="game-data.js"></script>
 <script src="rpg-data.js?v=20261129f"></script>
-<script src="rpg.js?v=20261129x"></script>
+<script src="rpg.js?v=20261129y"></script>
 <script src="ult-fx.js?v=20261129i"></script>
 <script>window.VFX_VER = "20261129j";</script>
 <script src="vfx/vfx-engine.js?v=20261129j"></script>
@@ -3075,7 +3075,7 @@ const petStTxt = it => (it && it.st ? Object.entries(it.st).map(([k, v]) => (GPE
 const owned = it => it.price === 0 || !!S.inv[it.id];
 const single = cat => cat === 'char' || cat === 'title'; // luôn có đúng 1 món được chọn
 const isOn = it => it.cat === 'char' ? (S.hero.char || 'kiem') === it.id : it.cat === 'title' ? (S.equip.title || 'tt_0') === it.id : S.equip[it.cat] === it.id;
-let shopCat = 'char';
+let shopCat = 'gear'; // tab đang mở trong Tiên Phủ: 'gear' = trang bị theo ngày, còn lại là CATS
 // Ảnh nhân vật chibi nền trong suốt (quay mặt sang phải): chars/<id>_card.webp (toàn thân) và chars/<id>_bust.webp (chân dung).
 // Thiếu file thì tự đổi về ảnh cũ nhúng trong avatars-data.js (xem bắt lỗi ảnh ngay dưới).
 const charImg = (id, kind) => (kind === 'card' || kind === 'bust') ? 'chars/' + id + '_' + kind + '.webp' : (((window.AVATARS || {})[id] || {})[kind] || ('avatars/' + id + '_' + kind + '.webp'));
@@ -3111,7 +3111,6 @@ function previewOf(it) {
 function vHeroChar() {
   const ri = realmInfo(S.xp), h = S.hero, cm = META.find(m => m.id === (h.char || 'kiem')) || {};
   const ti = itemOf(S.equip.title || 'tt_0');
-  const list = ITEMS.filter(i => i.cat === shopCat).sort((a, b) => a.price - b.price);
   const roadmap = REALMS.concat([{ n: 'Phi Thăng', h: '飞升', p: 'fēishēng' }]).map((r, i) => {
     const cur = i === ri.ri, done = i < ri.ri;
     return `<div class="realm ${cur ? 'cur' : ''}"><span>${done ? '✓' : cur ? '▶' : '·'}</span><span style="font-size:20px;width:70px;font-family:'Microsoft YaHei',sans-serif">${r.h}</span><span style="flex:1">${r.n} <span class="mut">${r.p}</span></span><span class="mut">${i < REALMS.length ? 'HSK' + r.hsk + ' · ' + r.c * 9 + ' tu vi' : ''}</span></div>`;
@@ -3127,30 +3126,39 @@ function vHeroChar() {
     <div class="mut">Tu vi ${ri.max ? 'tối đa' : ri.into + ' / ' + ri.need} · hôm nay ${S.xpDay === today() ? S.xpToday : 0}${GCFG.xpDayLimit ? '/' + GCFG.xpDayCap : ''} · tổng ${S.xp} · 💎 ${S.ls} linh thạch · 🧿 ${S.freezes} Hộ Chuỗi Phù</div></div>
   <div class="card" style="text-align:left"><b>Đạo hiệu</b>
     <input id="nm" maxlength="16" value="${esc(h.name)}" placeholder="Đạo hiệu của bạn"></div>
-  <h3 style="margin:14px 0 4px;text-align:left">🏮 Phường thị <span class="mut" style="font-size:14px">(💎 ${S.ls})</span></h3>
-  <div class="pills" id="cats">${CATS.map(([k, n]) => `<button data-cat="${k}" class="${shopCat === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-  ${list.map(it => {
+  <div class="row" style="margin:10px 0 4px"><button class="pri" id="go-shop">🏯 Đến Tiên Phủ mua nhân vật, linh thú, khung, hào quang… (💎 ${S.ls})</button></div>
+  <h3 style="margin:16px 0 4px;text-align:left">Cảnh giới tu tiên</h3><div class="card" style="padding:6px 10px">${roadmap}</div>
+  <p class="mut" style="text-align:left">Kiếm tu vi và linh thạch (💎 nhân hệ số theo cảnh giới, càng lên cao càng nhiều): mỗi câu đúng +10 tu vi +${lsGain(1)} 💎 · qua bài lần đầu +20 tu vi +${lsGain(10)} 💎 · hoàn hảo lần đầu thêm +30 tu vi +${lsGain(25)} 💎 · đạt mục tiêu ngày +${lsGain(10)} 💎 · mở rương truyện +${lsGain(20)} 💎. Mỗi cảnh giới gắn với một trình độ HSK, muốn sang cảnh giới mới phải qua bài test HSK (độ kiếp).</p>`;
+  $('#nm').oninput = e => { h.name = e.target.value.slice(0, 16) || 'Đạo hữu'; $('#hname').textContent = h.name; save(); };
+  view.onclick = e => { if (e.target.closest('#go-shop')) { gSub = 'store'; scrollTo(0, 0); return vHero(); } };
+}
+// ---- Hàng bán trong Tiên Phủ (trước đây là Phường thị dưới thẻ nhân vật). Gọi từ gStore() ở rpg.js ----
+// Mua/trang bị vẫn ghi vào S.inv / S.equip / S.hero.char như cũ, nên đồ đã mua giữ nguyên.
+const shopRow = it => {
     const own = owned(it), on = isOn(it), use = it.cat === 'use', can = S.ls >= it.price;
     const btn = use ? `<button class="buy" data-buy="${it.id}" ${can ? '' : 'disabled'}>Mua 💎${it.price}</button>`
       : own ? (on ? (single(it.cat) ? '<button disabled>Đang dùng</button>' : `<button data-unequip="${it.cat}">Gỡ</button>`) : `<button class="use" data-equip="${it.id}">${single(it.cat) ? 'Chọn' : 'Trang bị'}</button>`)
       : `<button class="buy" data-buy="${it.id}" ${can ? '' : 'disabled'}>Mua 💎${it.price}</button>`;
     const sub = use ? esc(it.d) : it.cat === 'char' ? esc(it.kind + ' · ' + it.skill) + ' · Hệ ' + gElLabel(it.id) : it.cat === 'title' ? it.h + ' ' + it.p : (own ? 'Đã sở hữu' : it.price + ' linh thạch') + (it.st ? ' · <b style="color:var(--ac2)">' + petStTxt(it) + '</b>' : '');
     return `<div class="item">${previewOf(it)}<div class="nm"><b>${esc(it.name)}</b>${on ? ' <span class="ok-t">• đang dùng</span>' : ''}<small>${sub}${!use && own && it.price > 0 && (it.cat === 'char' || it.cat === 'title') ? ' · đã sở hữu' : ''}</small></div>${btn}</div>`;
-  }).join('')}
-  <h3 style="margin:16px 0 4px;text-align:left">Cảnh giới tu tiên</h3><div class="card" style="padding:6px 10px">${roadmap}</div>
-  <p class="mut" style="text-align:left">Kiếm tu vi và linh thạch (💎 nhân hệ số theo cảnh giới, càng lên cao càng nhiều): mỗi câu đúng +10 tu vi +${lsGain(1)} 💎 · qua bài lần đầu +20 tu vi +${lsGain(10)} 💎 · hoàn hảo lần đầu thêm +30 tu vi +${lsGain(25)} 💎 · đạt mục tiêu ngày +${lsGain(10)} 💎 · mở rương truyện +${lsGain(20)} 💎. Mỗi cảnh giới gắn với một trình độ HSK, muốn sang cảnh giới mới phải qua bài test HSK (độ kiếp).</p>`;
-  $('#nm').oninput = e => { h.name = e.target.value.slice(0, 16) || 'Đạo hữu'; $('#hname').textContent = h.name; save(); };
-  view.onclick = e => {
-    const q = a => e.target.closest('[' + a + ']'); let b;
-    if ((b = q('data-cat'))) { shopCat = b.dataset.cat; return vHero(); }
-    if ((b = q('data-equip'))) {
-      const it = itemOf(b.dataset.equip);
-      if (it.cat === 'char') h.char = it.id; else S.equip[it.cat] = it.id;
-      save(); return vHero();
-    }
-    if ((b = q('data-unequip'))) { delete S.equip[b.dataset.unequip]; save(); return vHero(); }
-    if ((b = q('data-buy'))) { buyItem(b.dataset.buy); }
-  };
+};
+const PET_GROUPS = [['Tứ Linh', it => it.sp && !it.sp.t], ['Thần thú', it => it.sp && it.sp.t === 'Thần thú'], ['Linh thú thường', it => !it.sp]];
+function shopListHTML() {
+  const list = ITEMS.filter(i => i.cat === shopCat).sort((a, b) => a.price - b.price);
+  if (shopCat === 'pet') return PET_GROUPS.map(([n, f]) => { const l = list.filter(f); return l.length ? `<div class="shop-grp">${n} <span class="mut">(${l.length})</span></div>` + l.map(shopRow).join('') : ''; }).join('');
+  return list.map(shopRow).join('');
+}
+// trả về true nếu đã xử lý cú bấm
+function shopClick(e) {
+  const q = a => e.target.closest('[' + a + ']'); let b;
+  if ((b = q('data-equip'))) {
+    const it = itemOf(b.dataset.equip);
+    if (it.cat === 'char') S.hero.char = it.id; else S.equip[it.cat] = it.id;
+    save(); vHero(); return true;
+  }
+  if ((b = q('data-unequip'))) { delete S.equip[b.dataset.unequip]; save(); vHero(); return true; }
+  if ((b = q('data-buy'))) { buyItem(b.dataset.buy); return true; }
+  return false;
 }
 function buyItem(id) {
   const it = itemOf(id);
@@ -3177,9 +3185,9 @@ applyFreeze();
 render();
 if (S.refunded) { toast('Đã hoàn ' + S.refunded + ' 💎 cho đồ trang phục cũ, hãy dùng để mua nhân vật mới!'); S.refunded = 0; save(); }
 </script>
-<script src="features.js?v=20261129w"></script>
+<script src="features.js?v=20261129x"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script defer src="auction.js?v=20261129a"></script><!-- defer: chạy sau sect.js -->
+<script defer src="auction.js?v=20261129b"></script><!-- defer: chạy sau sect.js -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="cloud.js?v=20261129f"></script>

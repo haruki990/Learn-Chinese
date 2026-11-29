@@ -207,7 +207,7 @@ function gStats() {
     Object.keys(it.st).forEach(s => { t[s] = (t[s] || 0) + gStatOf(it, s); });
     if (gFxOn(it)) fx[it.fx] = (fx[it.fx] || 0) + gFxVal(it);
   });
-  if (typeof itemOf === 'function' && S.equip) GCOS_ST.forEach(c => { // khung / hào quang / linh thú (Phường thị)
+  if (typeof itemOf === 'function' && S.equip) GCOS_ST.forEach(c => { // khung / hào quang / linh thú (mua ở Tiên Phủ)
     const it = itemOf(S.equip[c]);
     if (it && it.st) Object.keys(it.st).forEach(s => { t[s] = GPET_PCT[s] ? t[s] * (1 + it.st[s] / 100) : (t[s] || 0) + it.st[s]; });
   });
@@ -410,7 +410,7 @@ function gQuestion() {
 }
 // ---------- trận đánh ----------
 let GB = null, GTM = null;
-// Tứ Linh (linh thú hiếm ở Phường thị): hiệu ứng đặc biệt trong trận, ngoài chỉ số. Số liệu nằm ở ITEMS[].sp (index.html)
+// Tứ Linh (linh thú hiếm ở Tiên Phủ): hiệu ứng đặc biệt trong trận, ngoài chỉ số. Số liệu nằm ở ITEMS[].sp (index.html)
 const gPetSp = k => { const sp = GB && GB.psp; return sp && sp.k === k ? sp : null; };
 // Phượng Hoàng: chết thì hồi sinh 1 lần mỗi trận với sp.v% HP tối đa
 function gPetRevive() {
@@ -830,7 +830,7 @@ function vFight() {
     <div style="text-align:left"><b>${esc(bs.n)}</b> <span style="font-size:20px">${bs.h}</span> <span class="mut">${bs.p} · ${esc(bs.el)}</span>
     <div class="bar" style="height:14px"><i style="width:${pct}%;background:#d0402f"></i></div>
     <div class="mut">HP ${W.hp} / ${W.max} · Sát thương của bạn: <b>${W.dmg}</b> · Số trận: ${W.battles}</div>
-    <div class="mut" style="margin:4px 0">${esc(bs.abn)}</div>${(() => { const m = gMatchup(); return '<div style="margin:6px 0">Hệ quái: <b>' + gElChips(m.els) + '</b> · Hệ của bạn: <b>' + gElLabel(S.hero.char || 'kiem') + '</b><br><span class="' + m.cls + '">' + m.txt + '</span><br><span class="mut" style="font-size:12px">Đổi nhân vật ở Tu tiên → Phường thị để khắc chế quái tuần.</span></div>'; })()}<div style="margin:6px 0">Mốc thưởng: ${ms}</div></div>
+    <div class="mut" style="margin:4px 0">${esc(bs.abn)}</div>${(() => { const m = gMatchup(); return '<div style="margin:6px 0">Hệ quái: <b>' + gElChips(m.els) + '</b> · Hệ của bạn: <b>' + gElLabel(S.hero.char || 'kiem') + '</b><br><span class="' + m.cls + '">' + m.txt + '</span><br><span class="mut" style="font-size:12px">Đổi nhân vật ở Tu tiên → Tiên Phủ → Nhân vật để khắc chế quái tuần.</span></div>'; })()}<div style="margin:6px 0">Mốc thưởng: ${ms}</div></div>
     ${W.dead ? '<div class="mean ok-t">👑 Đã hạ gục. Quái mới xuất hiện vào thứ Hai.</div>' : cd > 0
       ? `<div class="mean">⏳ Hồi sức: <b id="gcd">${gFmt(cd)}</b></div><div class="row"><button id="gpill" ${S.cdPills > 0 ? '' : 'disabled'}>Dùng Hồi Linh Đan (${S.cdPills})</button><button id="gbuyp" ${S.ls >= GCFG.pillCD ? '' : 'disabled'}>Mua 💎${GCFG.pillCD}</button></div>`
       : `<div class="row"><button class="pri" id="gfight">⚔️ Khiêu chiến (${GCFG.battleSec}s)</button></div>`}
@@ -998,18 +998,27 @@ function gStock() {
   if (S.shop.d !== d) S.shop = { d, sold: [] };
   return GSLOTS.map((sl, i) => { const r = gRng(d + sl + 'x'), tier = Math.max(1, T - (r() < .45 ? 1 : 0)); const it = gGen(sl, tier, r); it.uid = 'shop-' + d + '-' + i; return { it, price: Math.round(45 * GT[tier - 1].m * GQ[gQOf(it) - 1].m ** 2), i }; });
 }
+// Tiên Phủ = cửa hàng chung: tab "Trang bị" (hàng theo ngày) + các mục CATS (nhân vật, linh thú, khung... ở index.html)
+function gStoreTabs() {
+  return `<div class="pills shop-tabs" id="cats">${[['gear', '⚔️ Trang bị']].concat(CATS.map(([k, n]) => [k, ({ char: '🎟️ ', title: '📜 ', frame: '🖼️ ', aura: '✨ ', pet: '🐾 ', use: '💊 ' }[k] || '') + n])).map(([k, n]) => `<button data-cat="${k}" class="${shopCat === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+}
 function gStore() {
-  const stock = gStock();
-  view.innerHTML = gSubNav() + `<div class="card" style="text-align:left"><b>🏯 Tiên Phủ</b><p class="mut" style="margin:4px 0 0">Hàng đổi mới mỗi ngày, theo cảnh giới của bạn. Giá 💎: ${S.ls} · Hồi Linh Đan xóa thời gian chờ đánh quái (mua ở màn hình Chiến đấu).</p></div>`
-    + stock.map(({ it, price, i }) => gItemRow(it, { i, price, sold: S.shop.sold.includes(i) })).join('')
-    + '<p class="mut" style="text-align:left">Đồ trong Tiên Phủ có chỉ số ngẫu nhiên trong dải của phẩm chất. Món tốt hơn thường rơi từ combo và quái tuần.</p>';
+  if (shopCat !== 'gear' && !CATS.some(c => c[0] === shopCat)) shopCat = 'gear';
+  const gear = shopCat === 'gear', stock = gear ? gStock() : [];
+  view.innerHTML = gSubNav() + `<div class="card" style="text-align:left"><b>🏯 Tiên Phủ</b> <span class="mut">· 💎 ${S.ls} linh thạch</span><p class="mut" style="margin:4px 0 0">${gear ? 'Trang bị đổi mới mỗi ngày, theo cảnh giới của bạn. Hồi Linh Đan xóa thời gian chờ đánh quái (mua ở màn hình Chiến đấu).' : 'Mua một lần dùng mãi. Đồ đã mua có thể trang bị hoặc gỡ ngay tại đây.'}</p></div>`
+    + gStoreTabs()
+    + (gear ? stock.map(({ it, price, i }) => gItemRow(it, { i, price, sold: S.shop.sold.includes(i) })).join('')
+      + '<p class="mut" style="text-align:left">Đồ trong Tiên Phủ có chỉ số ngẫu nhiên trong dải của phẩm chất. Món tốt hơn thường rơi từ combo và quái tuần.</p>'
+      : shopListHTML());
   view.onclick = e => {
     const b = e.target.closest('[data-sub]'); if (b) { gSub = b.dataset.sub; return vHero(); }
+    const c = e.target.closest('[data-cat]'); if (c) { shopCat = c.dataset.cat; return vHero(); }
+    if (!gear) return shopClick(e);
     const by = e.target.closest('[data-buy]'); if (!by) return;
     const i = +by.dataset.buy, s = stock.find(x => x.i === i);
     if (S.ls < s.price || S.shop.sold.includes(i)) return;
     if (S.bag.length >= GCFG.bagMax) return toast('Hành trang đầy, hãy bán bớt đồ.');
-    S.ls -= s.price; S.shop.sold.push(i); const it = Object.assign({}, s.it, { uid: 'g' + Date.now().toString(36) + i, isNew: true }); S.bag.push(it); save(); header(); toast('Đã mua ' + it.name); gStore();
+    S.ls -= s.price; S.shop.sold.push(i); const it = Object.assign({}, s.it, { uid: 'g' + Date.now().toString(36) + i, isNew: true }); S.bag.push(it); save(); header(); toast('Đã mua ' + it.name); vHero();
   };
 }
 

@@ -119,9 +119,9 @@ function fxShowPull(out) {
         <b style="font-size:12px">${esc(m.name || o.id)}</b><br><small style="color:${R.c};font-weight:700">${R.n}</small><br><small>${o.isNew ? '🆕 Mới!' : (o.star ? '+1★ (' + o.star + '★) · ' : '') + '+' + o.refund + ' 💎'}</small></div>`;
     }).join('')}</div>
     <p class="mut">Đảm bảo Truyền Thuyết sau ${FX_CFG.pity - fxG().pity} lần quay nữa · Còn ${fxG().t} vé</p></div>
-    <div class="row"><button class="pri" id="fx-back">← Về Phường thị</button></div>`;
+    <div class="row"><button class="pri" id="fx-back">← Về Tiên Phủ</button></div>`;
   scrollTo(0, 0);
-  $('#fx-back').onclick = () => { gSub = 'char'; shopCat = 'char'; vHero(); };
+  $('#fx-back').onclick = () => { gSub = 'store'; shopCat = 'char'; vHero(); };
 }
 function fxGachaPanel() {
   const g = fxG(), cur = fxCur();
@@ -134,8 +134,8 @@ function fxGachaPanel() {
 const fx_vHero = vHero;
 vHero = function () {
   fx_vHero();
-  if (gSub === 'char' && shopCat === 'use') biShopCounts();
-  if (gSub !== 'char' || shopCat !== 'char') return;
+  if (gSub === 'store' && shopCat === 'use') biShopCounts();
+  if (gSub !== 'store' || shopCat !== 'char') return;
   // thay nút "Mua" của nhân vật gacha bằng nhãn độ hiếm, chèn bảng quay thưởng
   view.querySelectorAll('[data-buy]').forEach(b => {
     const it = itemOf(b.dataset.buy); if (!it || it.cat !== 'char' || !it.gacha) return;
@@ -482,7 +482,7 @@ function cpEnd(st) {
   $('#cp-out').onclick = () => { cpApi('leave', { room: CP.room, pid: CP.pid }).catch(() => {}); go('fight'); };
 }
 
-// ---------------- 4. VẬT PHẨM HỖ TRỢ ĐÁNH BOSS (mua ở Phường thị → Đan dược & Phù) ----------------
+// ---------------- 4. VẬT PHẨM HỖ TRỢ ĐÁNH BOSS (mua ở Tiên Phủ → Đan dược & Phù) ----------------
 // Dùng trong trận đánh quái tuần và phòng boss online, mỗi loại tối đa BI_MAX lần/trận để việc học vẫn là chính.
 const BI_MAX = 2;
 const BITEMS = [
