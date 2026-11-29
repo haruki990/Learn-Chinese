@@ -3,7 +3,7 @@
 // - Không đổi luật: chiêu vẫn kích hoạt ở đúng mốc combo cũ (GULT_COMBO / fxUltCombo), sát thương vẫn do
 //   gAnswer / cpAnswer tính một lần như trước. Ở đây chỉ đổi PHẦN HIỂN THỊ cho nhân vật đã có skill VFX:
 //   mốc lẻ (5, 15, ...) = chiêu thường, mốc chẵn (10, 20, ...) = chiêu cuối, vẽ ngay trong sân đấu.
-// - Nhân vật chưa có skill VFX, hoặc asset chưa tải xong / lỗi: dùng video chiêu cuối như cũ.
+// - Asset chưa tải xong / lỗi: dùng hiệu ứng canvas toàn màn hình (gUltPlay trong ult-fx.js).
 // - ?vfx=1 trên URL: mở bảng thử hiệu ứng (vfx/vfx-preview.js), không có trong giao diện mặc định.
 // =====================================================================
 (function () {
@@ -54,7 +54,7 @@
         const id = curChar(), kind = V.kindForCombo(a.combo, a.every);
         const pr = V.playInArena(id, kind, { dmg: a.dmg });
         if (pr) return pr.then(ok => ok === false ? origUltPlay(el, opts) : undefined);
-      } catch (e) { try { console.warn('[VFX] lỗi, dùng video chiêu cuối', e); } catch (e2) {} }
+      } catch (e) { try { console.warn("[VFX] lỗi, dùng hiệu ứng canvas dự phòng", e); } catch (e2) {} }
     }
     return origUltPlay(el, opts);
   };

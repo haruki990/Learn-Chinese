@@ -129,6 +129,17 @@ GROUPS = {
              'crystals': (330, 8, 0, 80), 'crystal_burst': (330, 8, 0, 80), 'swarm_field': (340, 8, 0, 80), 'trail': (300, 8, 0, 80)},
         GAMMA={'trail': 1.2}, HAZE=25,
         POINTS={'trail': {'tail': (410, 40), 'tip': (40, 413)}}),
+    'nho': dict(  # Nho Tu: bút lông, mực đen + chữ vàng
+        CFG={'brush': (340, 8, 0, 82), 'stroke': (360, 8, 0, 80), 'text_blades': (330, 8, 0, 80), 'ink_wave': (400, 8, 0, 80),
+             'burst': (380, 8, 0, 80), 'book': (380, 8, 0, 82), 'seal': (420, 8, 0, 80), 'pages': (360, 8, 0, 80)},
+        GAMMA={}, HAZE=35, DESAT=(.1, .15, 150),
+        POINTS={'brush': {'tail': (405, 30), 'tip': (48, 400)}, 'stroke': {'tail': (422, 113), 'tip': (42, 393)},
+                'text_blades': {'tail': (428, 95), 'tip': (36, 345)}}),
+    'hoa2': dict(  # Huyễn Tu: bướm ảo, gương vỡ, hồng tím
+        CFG={'butterfly': (260, 8, 0, 82), 'swarm': (360, 8, 0, 80), 'mirror': (360, 8, 0, 80), 'butterfly_big': (420, 8, 0, 82),
+             'burst': (380, 8, 0, 80), 'magic_circle': (420, 8, 0, 78), 'swirl': (380, 8, 0, 80), 'shards': (360, 8, 0, 80)},
+        GAMMA={}, HAZE=35, DESAT=(.1, .15, 150),
+        POINTS={'swarm': {'tail': (422, 71), 'tip': (42, 357)}}),
 }
 CFG, GAMMA, POINTS = GROUPS[GROUP]['CFG'], GROUPS[GROUP]['GAMMA'], GROUPS[GROUP]['POINTS']
 HAZE = GROUPS[GROUP].get('HAZE', 14)

@@ -645,7 +645,7 @@ function gAnswer(i) {
   if (!ult) return next();
   // chiêu cuối: dừng đồng hồ từ lúc tung chiêu đến khi câu hỏi mới hiện ra
   GB.pauseAt = Date.now(); const tm = $('#gb-tm'); if (tm) tm.textContent = '⏸';
-  // arena: nhân vật có skill VFX (vfx/) thì diễn chiêu ngay trong sân đấu, không thì phát video như cũ
+  // arena: diễn chiêu VFX (vfx/) ngay trong sân đấu; asset chưa sẵn sàng thì dùng hiệu ứng canvas dự phòng
   gUltPlay(ult, { boss: gBossSrc(bs.id), arena: { combo: GB.combo, every: window.fxUltCombo ? fxUltCombo() : GULT_COMBO, dmg: ultDmg } }).then(() => { if (GB && !GB.over) next(); });
 }
 function gClaimMilestones(W, lines) {

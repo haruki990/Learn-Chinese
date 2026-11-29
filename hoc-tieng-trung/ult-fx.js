@@ -420,13 +420,8 @@ function gUltRender(x, S, t, el, imgs) {
 // ---- phát hiệu ứng toàn màn hình ----
 // opts: { char: id nhân vật, boss: src ảnh quái, loop: lặp lại, label: hiện tên chiêu }
 // trả về Promise khi xong (hoặc khi người chơi chạm để bỏ qua)
-// Video chiêu cuối do người dùng tạo (thư mục ult-video/). Hệ nào có video thì phát video, hệ khác dùng hiệu ứng canvas.
-// Nếu video lỗi/thiếu file thì tự quay về hiệu ứng canvas.
-// video theo HỆ (có cả .webm và .mp4): dùng cho bảng xem 14 hệ và cho nhân vật chưa có video riêng. Hệ Ảo chưa có video.
-const GULT_VID = { kim: 'ult-video/kim', moc: 'ult-video/moc', tho: 'ult-video/dia', thuy: 'ult-video/thuy', hoa: 'ult-video/hoa', loi: 'ult-video/loi', bang: 'ult-video/bang', phong: 'ult-video/phong', am: 'ult-video/hon', quang: 'ult-video/quang', doc: 'ult-video/doc', khong: 'ult-video/khong', thoi: 'ult-video/thoi' };
-// Video chiêu cuối theo từng NHÂN VẬT: đặt file ult-video/<id nhân vật>.webm và/hoặc .mp4 (vd kiem.mp4, loi.webm).
-// Liệt kê id ở đây để app thử phát; thiếu file thì tự quay về video theo hệ rồi tới hiệu ứng canvas.
-const GULT_CVID = ['kiem', 'hoa', 'thuy', 'moc', 'dia', 'loi', 'bang', 'phong', 'hon', 'quang', 'doc', 'khong', 'thoi', 'kimcuong', 'dan', 'khi', 'tran', 'thu'];
+// Video chiêu cuối đã gỡ (22 nhân vật dùng VFX Engine trong vfx/). Hiệu ứng canvas toàn màn hình dưới đây chỉ còn
+// dùng cho bảng xem 14 hệ và làm dự phòng khi asset VFX chưa tải xong.
 function gUltPlay(el, opts) {
   opts = opts || {};
   return new Promise(res => {
@@ -438,15 +433,14 @@ function gUltPlay(el, opts) {
       `<div class="ult-sk">${opts.loop ? 'Chạm hoặc Enter để đóng' : 'Chạm hoặc Enter để bỏ qua'}</div>`;
     document.body.appendChild(ov);
     const st = ov.querySelector('.ult-st');
-    let done = false, raf, vid = null;
+    let done = false, raf;
     // Enter / Space / Esc: bỏ qua hoạt cảnh (bắt ở window, pha capture, để phím không lọt xuống trận đấu)
     const key = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); end(); } };
     window.addEventListener('keydown', key, true);
-    const end = () => { if (done) return; done = true; window.removeEventListener('keydown', key, true); cancelAnimationFrame(raf); if (vid) vid.pause(); ov.classList.add('out'); setTimeout(() => ov.remove(), 220); res(); };
+    const end = () => { if (done) return; done = true; window.removeEventListener('keydown', key, true); cancelAnimationFrame(raf); ov.classList.add('out'); setTimeout(() => ov.remove(), 220); res(); };
     ov.onclick = end;
     const canvasFx = () => {
       if (done) return;
-      if (vid) { vid.remove(); vid = null; }
       st.innerHTML = `<canvas width="${Math.round(sz * dpr)}" height="${Math.round(sz * dpr)}" style="width:${sz}px;height:${sz}px"></canvas>`;
       const cv = st.querySelector('canvas'), x = cv.getContext('2d'), SZ = cv.width;
       const ld = src => { if (!src) return null; const im = new Image(); im.src = src; return im; };
@@ -460,22 +454,7 @@ function gUltPlay(el, opts) {
       };
       raf = requestAnimationFrame(fr);
     };
-    const cid = opts.char || (S && S.hero && S.hero.char) || 'kiem', srcs = [];
-    const addSrc = base => { if (!base) return; const t = document.createElement('video'); if (t.canPlayType('video/webm; codecs="vp9, opus"')) srcs.push(base + '.webm'); srcs.push(base + '.mp4'); };
-    if (!opts.elOnly && GULT_CVID.includes(cid)) addSrc('ult-video/' + cid);
-    addSrc(GULT_VID[el]);
-    if (!srcs.length || opts.canvas) return canvasFx();
-    vid = document.createElement('video');
-    vid.className = 'ult-vd'; vid.playsInline = true; vid.preload = 'auto'; vid.loop = !!opts.loop;
-    vid.style.width = Math.floor(Math.min(innerWidth - 16, 640)) + 'px';
-    // phát có tiếng; nếu trình duyệt chặn tự phát có tiếng (NotAllowedError) thì phát không tiếng. File thiếu/lỗi do onerror xử lý.
-    const tryPlay = () => vid.play().catch(e => { if (!vid || done || !e || e.name !== 'NotAllowedError') return; vid.muted = true; vid.play().catch(() => {}); });
-    let si = 0; vid.onerror = () => { if (done || !vid) return; si++; if (si < srcs.length) { vid.src = srcs[si]; tryPlay(); } else canvasFx(); };
-    vid.onended = () => { if (!opts.loop) end(); };
-    vid.src = srcs[0]; st.appendChild(vid);
-    tryPlay();
-    // chống treo: nếu sau 2 giây video vẫn chưa chạy thì dùng hiệu ứng canvas
-    setTimeout(() => { if (vid && !done && vid.currentTime === 0) canvasFx(); }, 2000 + 600 * (srcs.length - 1));
+    canvasFx();
   });
 }
 // hệ của nhân vật đang dùng

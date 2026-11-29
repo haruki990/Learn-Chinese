@@ -28,7 +28,9 @@ Hiệu ứng chiêu vẽ bằng **Canvas 2D** ngay trong sân đấu `#ar`: text
 | `skills-thu.js` | Thú Tu (`thu`): Linh Hồ Phi Kích + Vạn Thú Bôn Đằng |
 | `skills-am.js` | Âm Tu (`am`): Thiên Âm Phi Nhận + Cửu Thiên Tiên Khúc (`am_blade` = 1 lưỡi tách từ ảnh 3 lưỡi) |
 | `skills-co.js` | Cổ Tu (`co`): Huyết Cổ Phi Tập + Vạn Cổ Phệ Linh |
-| `vfx-hook.js` | Nối vào trận đấu hiện có (ghi đè `gUltPlay` khi gọi từ trận, nhân vật có skill VFX thì vẽ trong sân, không thì phát video như cũ) |
+| `skills-nho.js` | Nho Tu (`nho`): Hạo Nhiên Bút Pháp + Thiên Thư Trấn Thế |
+| `skills-hoa2.js` | Huyễn Tu (`hoa2`): Huyễn Điệp Phi Vũ + Vạn Hóa Mộng Cảnh |
+| `vfx-hook.js` | Nối vào trận đấu hiện có (ghi đè `gUltPlay` khi gọi từ trận, vẽ skill VFX trong sân, asset chưa sẵn sàng thì dùng hiệu ứng canvas 14 hệ) |
 | `vfx-preview.js` | Bảng thử hiệu ứng, chỉ nạp khi mở `index.html?vfx=1` |
 | `<nhóm>/*.webp` | Texture runtime, mỗi nhân vật 8 ảnh (PNG gốc ở `tools/vfx/src/<nhóm>/`, atlas gốc `_atlas.png`) |
 
@@ -43,7 +45,7 @@ Game vẫn tung chiêu ở **đúng mốc cũ** (`GULT_COMBO` = 5 câu đúng li
 - mốc thứ lẻ (5, 15, 25…) → chiêu thường (`normal`)
 - mốc thứ chẵn (10, 20, 30…) → chiêu cuối (`ultimate`), không bao giờ chạy cả hai cùng lúc
 
-Đồng hồ trận vẫn dừng trong lúc diễn chiêu như với video. Enter/Space bỏ qua phần chờ. Số linh kiếm chỉ là hình ảnh, không nhân sát thương.
+Đồng hồ trận vẫn dừng trong lúc diễn chiêu như trước. Enter/Space bỏ qua phần chờ. Số linh kiếm chỉ là hình ảnh, không nhân sát thương.
 
 ## Thêm nhân vật mới (ví dụ Lôi Tu, id `loi`)
 
@@ -61,7 +63,7 @@ Game vẫn tung chiêu ở **đúng mốc cũ** (`GULT_COMBO` = 5 câu đúng li
 5. Thêm `<script src="vfx/skills-<nhóm>.js?v=...">` vào `index.html` (trước `vfx-hook.js`) và tăng `?v=`.
 6. Xem thử: `index.html?vfx=1` → nút **🧪 VFX Preview** → Test Skill 5 / Test Skill 10, chỉnh tốc độ 0.25x để soi từng pha. Hoặc đóng gói 1 file xem thử: `node tools/vfx/build_preview.js out.html <charId>`.
 
-Thiếu asset hoặc tải lỗi: game tự quay về video chiêu cuối, chỉ ghi cảnh báo `[VFX]` trong console.
+Thiếu asset hoặc tải lỗi: game tự dùng hiệu ứng canvas 14 hệ toàn màn hình (ult-fx.js), chỉ ghi cảnh báo `[VFX]` trong console.
 
 ## Điểm neo
 

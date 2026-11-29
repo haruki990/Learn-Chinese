@@ -19,9 +19,8 @@ Claude_code/                      (gốc dự án)
 └─ hoc-tieng-trung/               <<< ứng dụng
    ├─ index.html                  CSS + toàn bộ logic "lõi" (học, SRS, cảnh giới, shop, thưởng...)
    ├─ rpg.js                      hệ thống RPG: trang bị, drop, boss, hệ tương khắc, độ kiếp, lưu nhân vật...
-   ├─ ult-video/                  video chiêu cuối (hiện có kim, hoa, thuy; .webm + .mp4)
    ├─ ult-fx.js                   chiêu cuối 14 hệ: hiệu ứng vẽ bằng canvas (GULT, gUltRender, gUltPlay, vUltGallery)
-   ├─ vfx/                        VFX Engine Canvas 2D cho skill trong sân đấu (Kiếm Tu, Hỏa Tu: combo 5 chiêu thường, combo 10 chiêu cuối). Xem vfx/README.md; thử: index.html?vfx=1
+   ├─ vfx/                        VFX Engine Canvas 2D cho skill trong sân đấu (22 nhân vật: combo 5 chiêu thường, combo 10 chiêu cuối; video chiêu cuối đã gỡ). Xem vfx/README.md; thử: index.html?vfx=1
    ├─ rpg-data.js                 dữ liệu: GBOSS (16 quái + truyện), GRAM (43 câu ngữ pháp)
    ├─ audio-data.js   (SINH RA)   977 mp3 base64: window.AUDIO[id]
    ├─ avatars-data.js (SINH RA)   22 nhân vật base64: window.AVATARS, window.AVATAR_META
@@ -130,7 +129,7 @@ Các trường chính của `S`:
 - **Gacha** (`FX_CFG`, `FX_RAR`, `FX_GACHA`): vé 💎160 (10 vé 💎1440), tỉ lệ Hiếm/Sử Thi/Truyền Thuyết 69/30/1%, bảo hiểm 100 lần ra Truyền Thuyết (`S.gacha.pity`). Độ hiếm cộng ATK/CRIT và nhân sát thương chiêu cuối; mỗi nhân vật có 1 hiệu ứng hỗ trợ (heal, time, dodge, shield, ult4, hoặc burn/pierce/vamp/guard/swift của hệ trang bị). Trùng: luôn hoàn 💎80 (50% giá vé) và +1★ nếu chưa tối đa (+3% ATK/sao, tối đa 5★). Ai đã mua nhân vật trước đây vẫn giữ (`S.inv`). Mỗi save được tặng 1 vé. Trạng thái: `S.gacha={t,pity,n,stars,given}`.
 - **Leo Tháp Thông Thiên** (tab Ôn tập → nút 🗼): mỗi câu đúng +1 tầng, mốc lưu mỗi 10 tầng (`TW_CP`), sai rơi về mốc. Lần đầu đạt mốc: 💎 + Yêu Đan; mỗi 50 tầng thêm 1 vé và 1 trang bị. Từ tầng 30 ẩn pinyin. Trạng thái `S.tower={f,cp,best,got}`.
 - **Phòng boss online** (thay cho bản LAN cũ, 2026-11-25): dùng Firestore `rooms/{mã}` = `{phase, round, boss, ri, max, dmg, ends, result, p:{uid:{name,char,xp,ri,dmg,seen}}}`, nghe thay đổi bằng `onSnapshot`. Phải đăng nhập (cloud.js). Sát thương cộng bằng `FieldValue.increment`; bắt đầu/kết thúc trận bằng transaction. Boss theo cảnh giới người tu vi cao nhất trong số người còn hoạt động (30 giây gần nhất), máu ×(1+0,6×(số người−1)), trận 150 giây, mỗi đòn tối đa 25% máu boss. Hạ boss: đồ rơi chỉ số +30% (tối đa 3 lần/ngày, `S.coop`). Rules Firestore cần thêm `match /rooms/{room} { allow read, write: if request.auth != null; }`.
-- **Video chiêu cuối theo nhân vật**: đặt `ult-video/<id nhân vật>.webm` và/hoặc `.mp4`; danh sách id thử phát ở `GULT_CVID` (ult-fx.js). Thiếu file thì tự dùng video theo hệ (`GULT_VID`) rồi tới canvas.
+- **Skill nhân vật** (`vfx/`): 22 nhân vật dùng VFX Engine canvas (xem `vfx/README.md`). Video chiêu cuối (`ult-video/`) đã gỡ; `gUltPlay` chỉ còn hiệu ứng canvas 14 hệ làm dự phòng và cho bảng xem.
   Hiện có video cho 18 nhân vật: kiem, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc, khong, thoi, kimcuong, dan, khi, tran, thu (video gốc `Claude_code/skill/1.mp4`…`18.mp4` theo đúng thứ tự này). `GULT_VID` gán cho 13/14 hệ một video đại diện (Thổ = dia, Âm = hon), nên bảng xem chiêu cuối 14 hệ có video ở mọi hệ trừ Ảo; nhân vật am, co, nho dùng video hệ của mình, hoa2 (hệ Ảo) dùng canvas. Video đã chuyển sang H.264/AAC (.mp4) + VP9/Opus (.webm), rộng tối đa 1024px.
 
 ## 12. Lưu tiến độ lên mây (2026-11-25, `cloud.js`)
