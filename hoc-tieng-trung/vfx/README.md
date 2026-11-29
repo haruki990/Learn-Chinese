@@ -30,6 +30,7 @@ Hiệu ứng chiêu vẽ bằng **Canvas 2D** ngay trong sân đấu `#ar`: text
 | `skills-co.js` | Cổ Tu (`co`): Huyết Cổ Phi Tập + Vạn Cổ Phệ Linh |
 | `skills-nho.js` | Nho Tu (`nho`): Hạo Nhiên Bút Pháp + Thiên Thư Trấn Thế |
 | `skills-hoa2.js` | Huyễn Tu (`hoa2`): Huyễn Điệp Phi Vũ + Vạn Hóa Mộng Cảnh |
+| `monster-claw.js` | Đòn quái dùng chung **Yêu Thú Trảo Kích 妖兽爪击** (800 ms) cho mọi quái/boss khi người chơi trả lời sai: `playMonsterClawStrike(attacker, target, { boss, onImpact })`. Đảo vai bằng `swap: true` (quái bên trái thi triển). Boss (phòng online, quái vượt cấp) dùng bản ×1.28. Primitive `mark` (texture có vị trí/scale/xoay/độ mờ, bay, trôi, hiện dần `reveal`/`sweep`). Asset `vfx/monster/` từ `tools/vfx/process_claw.py` |
 | `vfx-hook.js` | Nối vào trận đấu hiện có (ghi đè `gUltPlay` khi gọi từ trận, vẽ skill VFX trong sân, asset chưa sẵn sàng thì dùng hiệu ứng canvas 14 hệ) |
 | `vfx-preview.js` | Bảng thử hiệu ứng, chỉ nạp khi mở `index.html?vfx=1` |
 | `<nhóm>/*.webp` | Texture runtime, mỗi nhân vật 8 ảnh (PNG gốc ở `tools/vfx/src/<nhóm>/`, atlas gốc `_atlas.png`) |

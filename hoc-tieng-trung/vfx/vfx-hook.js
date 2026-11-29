@@ -59,13 +59,13 @@
     return origUltPlay(el, opts);
   };
 
-  // nạp trước asset của nhân vật đang dùng khi vào trận (không nạp asset của 22 nhân vật)
+  // nạp trước asset của nhân vật đang dùng + đòn quái (Yêu Thú Trảo Kích) khi vào trận (không nạp asset của 22 nhân vật)
   if (typeof gDrawBattle === 'function') {
     const orig = gDrawBattle;
-    gDrawBattle = function () { const r = orig.apply(this, arguments); try { V.preload(curChar()); } catch (e) {} return r; };
+    gDrawBattle = function () { const r = orig.apply(this, arguments); try { V.preload(curChar()); if (V.has('monster')) V.preload('monster'); } catch (e) {} return r; };
   }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
-  idle(() => { try { if (V.has(curChar())) V.preload(curChar()); } catch (e) {} });
+  idle(() => { try { if (V.has(curChar())) V.preload(curChar()); if (V.has('monster')) V.preload('monster'); } catch (e) {} });
 
   // bảng thử hiệu ứng: chỉ khi URL có ?vfx=1
   try {

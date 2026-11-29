@@ -643,20 +643,28 @@ function gArenaFx(kind, o) {
     }, 160);
   } else if (kind === 'miss') {
     gArReplay(P, 'lunge'); setTimeout(() => { gArReplay(B, 'dodge'); gArSpawn('<div class="ar-n info">Trượt!</div>', 24, 22); }, 160);
+  } else if (kind === 'hurt' && window.playMonsterClawStrike) {
+    // Yêu Thú Trảo Kích (vfx/monster-claw.js): số sát thương, rung, nhấp nháy hiện đúng lúc va chạm; asset chưa tải thì dùng hiệu ứng cũ
+    const boss = !!document.getElementById('cp-ph') || !!(GB && GB.W);
+    if (!playMonsterClawStrike(B, P, { boss, onImpact: () => gArHurt(o, true) })) { gArReplay(B, 'lunge'); setTimeout(() => gArHurt(o), 170); }
   } else if (kind === 'hurt' || kind === 'block') {
     gArReplay(B, 'lunge');
     setTimeout(() => {
       if (kind === 'block') { gArSpawn('<div class="ar-shield" style="width:150px;height:150px;margin-left:-75px"></div>', 76, 4, 650); gArSpawn(`<div class="ar-n info">${esc(o.txt || 'Đỡ đòn!')}</div>`, 76, 24); return; }
-      gArReplay(P, 'hit'); gArReplay(ar, 'quake');
-      [0, 1, 2].forEach(i => setTimeout(() => gArSpawn('<div class="ar-cl"></div>', 66 + i * 7, 10 + i * 3, 450), i * 60));
-      gArSpawn(`<div class="ar-n bad ${o.crit ? 'crit' : ''}" ${o.crit ? 'style="color:#ff3b30"' : ''}>${o.crit ? '<small style="font-size:15px">CHÍ MẠNG</small><br>' : ''}-${o.dmg} HP</div>`, 75, 20);
-      const v = document.createElement('div'); v.className = 'ar-vig'; document.body.appendChild(v); setTimeout(() => v.remove(), 600);
-      document.querySelectorAll('#gb-ph,#cp-ph').forEach(i => gArReplay(i.parentElement, 'flash'));
-      try { if (navigator.vibrate) navigator.vibrate(o.crit ? [60, 40, 90] : 70); } catch (e) {}
+      gArHurt(o);
     }, 170);
   } else if (kind === 'dot') {
     gArReplay(P, 'hit'); gArSpawn(`<div class="ar-n bad" style="color:#7dff6a">☠ -${o.dmg}</div>`, 76, 24);
   }
+}
+// nhân vật trúng đòn quái: số sát thương, rung sân, viền đỏ, nháy thanh máu, rung máy. vfx: đã có Trảo Kích canvas thì bỏ vết cào, rung, nhấp nháy bằng CSS (canvas đã làm)
+function gArHurt(o, vfx) {
+  const ar = document.getElementById('ar'), P = document.getElementById('ar-p'); if (!ar) return;
+  if (!vfx) { gArReplay(P, 'hit'); gArReplay(ar, 'quake'); [0, 1, 2].forEach(i => setTimeout(() => gArSpawn('<div class="ar-cl"></div>', 66 + i * 7, 10 + i * 3, 450), i * 60)); }
+  gArSpawn(`<div class="ar-n bad ${o.crit ? 'crit' : ''}" ${o.crit ? 'style="color:#ff3b30"' : ''}>${o.crit ? '<small style="font-size:15px">CHÍ MẠNG</small><br>' : ''}-${o.dmg} HP</div>`, 75, 20);
+  const v = document.createElement('div'); v.className = 'ar-vig'; document.body.appendChild(v); setTimeout(() => v.remove(), 600);
+  document.querySelectorAll('#gb-ph,#cp-ph').forEach(i => gArReplay(i.parentElement, 'flash'));
+  try { if (navigator.vibrate) navigator.vibrate(o.crit ? [60, 40, 90] : 70); } catch (e) {}
 }
 // khung trận boss toàn màn hình, dùng chung cho đánh quái tuần (p='gb') và đánh boss nhóm (p='cp')
 // o: { p, sub: dòng nhỏ dưới máu boss, info: dòng hệ/khắc chế, hint, tm: có thanh thời gian, extra: html thêm dưới log }
