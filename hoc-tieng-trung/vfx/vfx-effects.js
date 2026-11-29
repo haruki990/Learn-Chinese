@@ -25,7 +25,7 @@
     V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO[s.prio || 'charge'], draw(ctx, k) {
       const sc = lerp(s.s0, s.s1, ease(s.ease || 'outCubic', k)) * u * inst.Q.glow;
       const a = (s.alpha || 1) * fadeInOut(k, s.fin == null ? .25 : s.fin, s.fout == null ? .4 : s.fout);
-      drawSprite(ctx, s.tex, p.x, p.y, { size: sc, alpha: a, blend: 'lighter', rot: (s.spin || 0) * k });
+      drawSprite(ctx, s.tex, p.x, p.y, { size: sc, alpha: a, blend: s.blend || 'lighter', rot: (s.spin || 0) * k, flat: s.flat });
     } });
   });
 
@@ -44,13 +44,13 @@
 
   // ---------- phản ứng nhân vật / boss ----------
   R('react', (inst, s) => {
-    const A = inst.A, el = s.who === 'target' ? A.targetEl : A.casterEl, sp = inst.speed;
+    const A = inst.A, el = s.who === 'target' ? A.targetEl : s.who === 'arena' ? V.host : A.casterEl, sp = inst.speed; // arena: rung cả sân đấu
     if (s.type === 'recoilCast') { // lùi nhẹ (2–4% bề rộng sprite) rồi vung tới trước, về vị trí cũ
       const w = A.caster.w * (s.amp || .035);
       React.play(el, [{ transform: 'translateX(0)' }, { transform: `translateX(${w}px)`, offset: s.split || .3, easing: 'ease-in' }, { transform: `translateX(${-w * 2.2}px) scale(1.04)`, offset: (s.split || .3) + .2 }, { transform: 'translateX(0)' }], { duration: s.dur / sp, easing: 'ease-out' });
     } else if (s.type === 'pulse') React.pulse(el, s.dur, sp);
     else if (s.type === 'cast') React.cast(el, A.caster.w * (s.amp || .04), s.dur, sp);
-    else if (s.type === 'hit') { if (inst.flags.impact || s.always) React.hit(el, (s.amp || 4) * inst.Q.shake, s.dur, sp); }
+    else if (s.type === 'hit') { if (inst.flags.impact || s.always) React.hit(el, (s.amp || 4) * inst.Q.shake, s.dur, sp, s.who === 'arena'); }
   });
 
   // ---------- kiếm khí bay (slash projectile) + trail + vệt sáng dọc đường ----------
@@ -76,7 +76,7 @@
         drawTrail(ctx, s.trail, o.x - Math.cos(dir) * size * .18, o.y - Math.sin(dir) * size * .18, dir, len, s.trailW || .9, .85 * fade * Math.min(1, k * 4));
       }
       if (inst.flags.glow) drawGlowDot(ctx, s.glowColor || '#29C9F5', o.x, o.y, size * .5, (s.glowAlpha || .35) * fade);
-      drawSprite(ctx, s.tex, o.x, o.y, { size, dir, alpha: fade * Math.min(1, .35 + k * 3), blend: s.blend });
+      drawSprite(ctx, s.tex, o.x, o.y, { size, dir: s.noDir ? null : dir, rot: (s.spin || 0) * lt / 1000, alpha: fade * Math.min(1, .35 + k * 3), blend: s.blend });
     } });
   });
 
@@ -142,7 +142,8 @@
       const f = N === 1 ? .5 : i / (N - 1), ang = lerp(s.arc[0], s.arc[1], f) * D2R;
       const depth = rnd(.8, 1.1);
       const hx = clamp(c.x + Math.cos(ang) * s.rx * u * (.85 + .15 * depth), A.W * .3, A.W * .985), hy = clamp(c.y + Math.sin(ang) * s.ry * u, A.H * .07, A.H * .82);
-      const tgt = { x: A.targetCenter.x + rnd(-.16, .16) * A.target.w, y: A.targetCenter.y + rnd(-.22, .22) * uT };
+      const dst = s.to ? at(inst, s.to, s.toOff) : null, sp = s.spread == null ? 1 : s.spread; // s.to: bay tới điểm hợp nhất thay vì boss
+      const tgt = dst ? { x: dst.x + rnd(-.08, .08) * u * sp, y: dst.y + rnd(-.08, .08) * u * sp } : { x: A.targetCenter.x + rnd(-.16, .16) * A.target.w * sp, y: A.targetCenter.y + rnd(-.22, .22) * uT * sp };
       const kind = i % 3; // 0: vòng cao, 1: thẳng, 2: vòng thấp
       const order = slot[i];
       items.push({ i, hx, hy, depth, tgt, kind, tA: s.summonAt + i * stagger, tL: s.launchAt + order * interval, trav: rnd(s.travel[0], s.travel[1]), ph: rnd(0, 6.28), hit: false, P: null, o: {}, prevDir: 0 });
@@ -179,10 +180,10 @@
             drawTrail(ctx, s.trail, tx, ty, dir, tl, .55 * it.depth, .8 * (1 - k * .3));
             if (inst.Q.secondaryTrails) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5; ctx.strokeStyle = s.lineColor || '#F1F9FF'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - Math.cos(dir) * tl * .8, ty - Math.sin(dir) * tl * .8); ctx.stroke(); ctx.restore(); }
           }
-          drawSprite(ctx, s.tex, x, y, { size, dir, alpha: 1 });
+          drawSprite(ctx, s.tex, x, y, { size: size * (s.shrink ? 1 - ke * s.shrink : 1), dir, rot: (s.spin || 0) * (T - it.tL) / 1000, alpha: 1 });
           if (k >= 1) { // chạm boss: impact nhỏ + 3–5 tia lửa; gom impact quá gần nhau
             it.hit = true; hitN++;
-            if (inst.flags.impact) {
+            if (inst.flags.impact && !s.noHit) {
               if (T - lastHit > (s.merge || 55)) { lastHit = T; V.prims.impact(inst, { at: T, dur: 170, s0: .18, s1: s.hitSize || .42, tex: s.hitTex, glow: s.hitGlow, attach: 'targetCenter', off: [(it.tgt.x - A.targetCenter.x) / uT, (it.tgt.y - A.targetCenter.y) / uT], core: false, fout: .6 }); }
               Emit.burst({ x: it.tgt.x, y: it.tgt.y, count: 3 + (it.i % 3), kinds: ['streak', 'dot', 'shard'], colors: s.colors || ['#F1F9FF', '#29C9F5', '#E6C16B'], speed: [u * 1.2, u * 2.6], life: [160, 300], dir: dir, cone: 1.1, size: clamp(u / 140, .7, 1.3) * .8 });
               if (hitN % 4 === 0) React.hit(A.targetEl, 2 * inst.Q.shake, 90, inst.speed);
@@ -208,8 +209,12 @@
         const ka = clamp(lt / s.appear, 0, 1); sc = lerp(.55, 1, ease('outBack', ka)); a = ka;
         x = p0.x; y = p0.y - (1 - ka) * u * .15 + (s.bob ? Math.sin(lt / 140) * u * s.bob : 0); dir = Math.atan2(b.y - y, b.x - x) - (1 - ease('outCubic', ka)) * .5;
       } else {
-        const k = clamp((T - tLaunch) / s.travel, 0, 1); Path.point(P, ease('inCubic', k), o);
-        x = o.x; y = o.y; dir = o.dir; if (k >= 1) a = Math.max(0, 1 - (T - tLaunch - s.travel) / 60);
+        const k = clamp((T - tLaunch) / s.travel, 0, 1), e = ease(s.ease || 'inCubic', k); Path.point(P, e, o);
+        x = o.x; y = o.y; dir = o.dir;
+        if (s.wave) { // quỹ đạo uốn lượn (rồng, dây leo): lệch vuông góc theo sin, hướng theo vận tốc thật
+          const w = Math.sin(e * Math.PI * (s.waves || 2)) * s.wave * u * (1 - e); // theo tiến độ đã ease: lệch ngang không vượt vận tốc chính lúc mới phóng x += -Math.sin(dir) * w; y += Math.cos(dir) * w;
+          if (o.px != null && (x !== o.px || y !== o.py)) dir = Math.atan2(y - o.py, x - o.px); o.px = x; o.py = y;
+        } if (k >= 1) a = Math.max(0, 1 - (T - tLaunch - s.travel) / 60);
         if (inst.flags.trails && s.trail) {
           const tail = size * .5;
           drawTrail(ctx, s.trail, x - Math.cos(dir) * tail, y - Math.sin(dir) * tail, dir, size * (1.2 + 1.6 * k) * (s.trailLen || 1), s.trailW || 1.25, .95 * a);
@@ -238,5 +243,18 @@
         drawSprite(ctx, s.tex, x, g.y, { h: Math.min(A.H * .98, h0) * rise * flick, px: .5, py: s.py || .97, alpha: a, blend: s.blend || 'lighter', sx: 1 + (1 - k) * .1 });
       } });
     });
+  });
+
+  // ---------- vật thể bay vòng quanh mục tiêu (rồng cuộn quanh boss, bão lá) ----------
+  // s: tex, attach (targetCenter), rx (×bề rộng boss), ry (×targetH), turns, size (×casterH), dur, a0 (góc bắt đầu, độ)
+  R('orbit', (inst, s) => {
+    const A = inst.A, c = at(inst, s.attach || 'targetCenter', s.off), rx = (s.rx || .6) * A.target.w, ry = (s.ry || .25) * A.targetH, size = s.size * A.casterH;
+    V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO[s.prio || 'projectile'], draw(ctx, k) {
+      const ang = (s.a0 || 180) * D2R + (s.turns || 1) * Math.PI * 2 * ease(s.ease || 'inOut', k) * (s.ccw ? -1 : 1);
+      const x = c.x + Math.cos(ang) * rx * (1 - k * (s.tighten || 0)), y = c.y + Math.sin(ang) * ry * (1 - k * (s.tighten || 0));
+      const dir = Math.atan2(Math.cos(ang) * ry, -Math.sin(ang) * rx) + (s.ccw ? Math.PI : 0);
+      const depth = .8 + .2 * Math.sin(ang); // phía trước to hơn, sau nhỏ hơn
+      drawSprite(ctx, s.tex, x, y, { size: size * depth, dir, alpha: fadeInOut(k, .12, .3) * (s.alpha || 1), blend: s.blend });
+    } });
   });
 })();

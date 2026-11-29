@@ -227,7 +227,7 @@
     // texture trail: hướng gốc = từ đuôi xoè -> đầu nhọn; đặt đầu nhọn (tip) vào headX/headY
     const iw = img.naturalWidth, ih = img.naturalHeight, axisLen = Math.hypot((m.tip[0] - m.tail[0]) * iw, (m.tip[1] - m.tail[1]) * ih);
     const k = len / axisLen;
-    drawSprite(ctx, trailId, headX, headY, { dir, px: m.tip[0], py: m.tip[1], w: iw * k, sy: width, alpha, blend: 'lighter' });
+    drawSprite(ctx, trailId, headX, headY, { dir, px: m.tip[0], py: m.tip[1], w: iw * k, sy: width, alpha, blend: m.blend || 'lighter' }); // bụi đất: source-over; năng lượng: lighter
   }
 
   // =====================================================================
@@ -244,11 +244,11 @@
     recoil(el, w, ms, speed) { return this.play(el, [{ transform: 'translateX(0)' }, { transform: `translateX(${w}px)` }, { transform: `translateX(${w}px)` }], { duration: ms / speed, fill: 'none' }); },
     cast(el, w, ms, speed) { return this.play(el, [{ transform: `translateX(0) scale(1)` }, { transform: `translateX(${-w}px) scale(1.05)`, offset: .35 }, { transform: 'translateX(0) scale(1)' }], { duration: ms / speed }); },
     pulse(el, ms, speed) { return this.play(el, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.35) drop-shadow(0 0 10px #29C9F5)', offset: .4 }, { filter: 'brightness(1)' }], { duration: ms / speed, composite: 'replace' }); },
-    hit(el, amp, ms, speed) {
+    hit(el, amp, ms, speed, noFlash) {
       if (!el) return;
       const k = amp, f = [{ transform: 'translate(0,0)' }, { transform: `translate(${-k}px,${k * .3}px)` }, { transform: `translate(${k * .8}px,${-k * .3}px)` }, { transform: `translate(${-k * .5}px,${k * .2}px)` }, { transform: `translate(${k * .25}px,0)` }, { transform: 'translate(0,0)' }];
       this.play(el, f, { duration: ms / speed, easing: 'linear' });
-      this.play(el, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.6) saturate(.8)', offset: .15 }, { filter: 'brightness(1)' }], { duration: Math.min(260, ms) / speed, composite: 'replace' });
+      if (!noFlash) this.play(el, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.6) saturate(.8)', offset: .15 }, { filter: 'brightness(1)' }], { duration: Math.min(260, ms) / speed, composite: 'replace' });
     },
   };
 

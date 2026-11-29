@@ -35,9 +35,24 @@ GROUPS = {
         # quả cầu lửa: (đuôi, lõi sáng); phượng hoàng: (đuôi, mỏ); trail: (đuôi, đầu nhọn)
         POINTS={'fireball': {'tail': (430, 110), 'tip': (80, 180)}, 'phoenix': {'tail': (380, 400), 'tip': (35, 170)},
                 'trail': {'tail': (440, 70), 'tip': (15, 157)}}),
+    'thuy': dict(
+        CFG={'water_orb': (256, 8, 0, 80), 'splash': (320, 8, 0, 80), 'dragon': (420, 8, 0, 80), 'ripple': (320, 8, 0, 78),
+             'vortex': (340, 8, 0, 80), 'stream': (300, 8, 0, 80), 'magic_circle': (420, 8, 0, 78), 'glow': (200, 8, 0, 80)},
+        GAMMA={'stream': 1.5, 'dragon': 1.25}, HAZE=30,  # quầng xanh mờ quanh rồng/dòng nước tạo hộp mờ khi vẽ lớn
+        POINTS={'stream': {'tail': (440, 45), 'tip': (40, 270)}}),
+    'moc': dict(  # atlas Mộc có lớp sương trắng phủ nền (alpha 10–60): HAZE cao hơn
+        CFG={'vine_whip': (380, 10, 0, 80), 'leaf_blades': (300, 10, 0, 80), 'lotus': (360, 10, 0, 80), 'vine_cage': (380, 10, 0, 80),
+             'leaf_storm': (320, 10, 0, 80), 'wood_burst': (320, 10, 0, 80), 'magic_circle': (420, 10, 0, 78), 'glow': (220, 10, 0, 80)},
+        GAMMA={}, HAZE=40, DESAT=(.2, .22, 225),  # sương nền màu trắng xám: bỏ pixel ít bão hoà + alpha thấp
+        POINTS={'leaf_blades': {'tail': (450, 100), 'tip': (120, 185)}, 'vine_whip': {'tail': (430, 90), 'tip': (30, 320)}}),
+    'dia': dict(
+        CFG={'boulder': (300, 8, 0, 82), 'rock_burst': (330, 8, 0, 80), 'mountain': (420, 8, 0, 80), 'quake_ring': (320, 8, 0, 78),
+             'rock_spikes': (330, 8, 0, 80), 'dust_trail': (300, 8, 0, 78), 'magic_circle': (420, 8, 0, 78), 'glow': (220, 8, 0, 80)},
+        GAMMA={},
+        POINTS={'boulder': {'tail': (440, 130), 'tip': (40, 250)}, 'dust_trail': {'tail': (450, 120), 'tip': (40, 250)}}),
 }
 CFG, GAMMA, POINTS = GROUPS[GROUP]['CFG'], GROUPS[GROUP]['GAMMA'], GROUPS[GROUP]['POINTS']
-HAZE = 14
+HAZE = GROUPS[GROUP].get('HAZE', 14)
 
 
 def smooth(x):
@@ -50,6 +65,10 @@ def process(name):
     im = Image.open(os.path.join(SRC, name + '.png')).convert('RGBA')
     a = np.array(im).astype(np.float32)
     al = a[:, :, 3]
+    D = GROUPS[GROUP].get('DESAT')
+    if D:  # lớp sương trắng: pixel gần trắng xám (bão hoà thấp) và alpha thấp thì xoá dần
+        rgb = a[:, :, :3]; mx = rgb.max(2); sat = (mx - rgb.min(2)) / np.maximum(mx, 1)
+        k = smooth((sat - D[0]) / D[1]); al = np.where(al < D[2], al * k, al)
     al = np.clip((al - HAZE) / (255 - HAZE), 0, 1) ** GAMMA.get(name, 1.0) * 255
     h, w = al.shape
     yy, xx = np.mgrid[0:h, 0:w]
