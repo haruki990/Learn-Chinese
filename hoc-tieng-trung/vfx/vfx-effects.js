@@ -46,10 +46,18 @@
   R('react', (inst, s) => {
     const A = inst.A, el = s.who === 'target' ? A.targetEl : s.who === 'arena' ? V.host : A.casterEl, sp = inst.speed; // arena: rung cả sân đấu
     if (s.type === 'recoilCast') { // lùi nhẹ (2–4% bề rộng sprite) rồi vung tới trước, về vị trí cũ
-      const w = A.caster.w * (s.amp || .035);
+      const w = A.caster.w * (s.amp || .035) * (A.face || 1);
       React.play(el, [{ transform: 'translateX(0)' }, { transform: `translateX(${w}px)`, offset: s.split || .3, easing: 'ease-in' }, { transform: `translateX(${-w * 2.2}px) scale(1.04)`, offset: (s.split || .3) + .2 }, { transform: 'translateX(0)' }], { duration: s.dur / sp, easing: 'ease-out' });
     } else if (s.type === 'pulse') React.pulse(el, s.dur, sp);
-    else if (s.type === 'cast') React.cast(el, A.caster.w * (s.amp || .04), s.dur, sp);
+    else if (s.type === 'cast') React.cast(el, A.caster.w * (s.amp || .04) * (A.face || 1), s.dur, sp);
+    else if (s.type === 'push') { // bị đánh bật theo hướng đòn rồi về chỗ cũ
+      const w = -A.target.w * (s.amp || .06) * (A.face || 1);
+      React.play(el, [{ transform: 'translateX(0)' }, { transform: `translateX(${w}px)`, offset: .25, easing: 'ease-out' }, { transform: 'translateX(0)', easing: 'ease-in-out' }], { duration: s.dur / sp });
+    }
+    else if (s.type === 'tint') { // nhấp nháy màu (vd đỏ khi trúng đòn)
+      const f = s.filter || 'brightness(1.25) sepia(1) saturate(6) hue-rotate(-50deg)';
+      React.play(el, [{ filter: 'none' }, { filter: f, offset: .15 }, { filter: 'none', offset: .45 }, { filter: f, offset: .6 }, { filter: 'none' }], { duration: s.dur / sp, composite: 'replace' });
+    }
     else if (s.type === 'filter') { // nhuộm / ngưng đọng tạm thời (chỉ hình ảnh)
       const f = s.filter || 'grayscale(.7) brightness(1.15)';
       React.play(el, [{ filter: 'none' }, { filter: f, offset: .12 }, { filter: f, offset: .85 }, { filter: 'none' }], { duration: s.dur / sp, composite: 'replace' });

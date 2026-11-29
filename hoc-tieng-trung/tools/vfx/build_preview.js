@@ -13,6 +13,7 @@ eval(data.slice(0, data.indexOf('];', data.indexOf('global.GBOSS')) + 2));
 const bosses = GBOSS.filter(b => fs.existsSync('bg/' + b.id + '.webp') && fs.existsSync('bosses/' + b.id + '.webp'));
 const BIMG = {}; bosses.forEach(b => BIMG[b.id] = { bg: b64('bg/' + b.id + '.webp'), img: b64('bosses/' + b.id + '.webp'), c: GBGC[b.id] || '#0d0c12', n: b.n });
 const skillFiles = fs.readdirSync('vfx').filter(f => /^skills-.*\.js$/.test(f)).sort((a, b) => (a === 'skills-sword.js' ? -1 : b === 'skills-sword.js' ? 1 : a < b ? -1 : 1));
+if (fs.existsSync('vfx/monster-claw.js')) skillFiles.push('monster-claw.js'); // đòn quái dùng chung (Yêu Thú Trảo Kích)
 const skillSrc = skillFiles.map(f => rd('vfx/' + f)), ASSETS = {}, CHARS = {};
 for (const src of skillSrc) {
   for (const m of src.matchAll(/(\w+): \{ src: '([^']+)'/g)) ASSETS[m[1]] = b64(m[2]);

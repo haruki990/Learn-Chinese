@@ -43,10 +43,11 @@
   }
 
   function panelHTML() {
-    const chars = Object.keys(V.chars), bosses = bossList(), b = curBoss();
+    const chars = Object.keys(V.chars).filter(c => !V.chars[c].monster), bosses = bossList(), b = curBoss();
     const q = V.q, f = V.flags;
     return `<div class="vfxp"><h4>🧪 VFX Preview · ${V.chars[ST.char].label || ST.char}</h4>
   <div class="r"><button class="big" data-a="normal">Test Skill 5 · ${V.chars[ST.char].normal.skillName}</button><button class="big u" data-a="ultimate">Test Skill 10 · ${V.chars[ST.char].ultimate.skillName}</button></div>
+  ${V.chars.monster ? `<div class="r"><small>Quái tấn công · ${V.chars.monster.normal.skillName} ${V.chars.monster.normal.chineseName}</small><button data-a="mob">Quái thường</button><button data-a="mobBoss">Boss (×1.28)</button></div>` : ''}
   <div class="r"><button data-a="replay">↻ Replay</button><button data-a="clear">✕ Clear Effects</button>
     ${chars.length > 1 ? `<select id="vfxp-ch">${chars.map(c => `<option value="${c}" ${c === ST.char ? 'selected' : ''}>${V.chars[c].label || c}</option>`).join('')}</select>` : ''}
     ${bosses.length ? `<select id="vfxp-boss">${bosses.map(x => `<option value="${x.id}" ${x.id === b ? 'selected' : ''}>${x.n}</option>`).join('')}</select>` : ''}</div>
@@ -73,6 +74,16 @@
     let ar = $q('#ar'); if (!ar || !ar.isConnected) ar = mountArena();
     if (!ar) return;
     V.stopAll();
+    if (kind === 'mob' || kind === 'mobBoss') { // đòn quái: quái bên trái đánh nhân vật bên phải
+      const boss = kind === 'mobBoss', dmg = boss ? 245 : 87;
+      const go = () => {
+        const pr = window.playMonsterClawStrike && playMonsterClawStrike($q('#ar-b'), $q('#ar-p'), { boss, speed: ST.speed,
+          onImpact: () => { if (typeof gArSpawn === 'function') gArSpawn(`<div class="ar-n bad">-${dmg} HP</div>`, 75, 20); } });
+        if (!pr) setTimeout(go, 150);
+      };
+      if (!V.ready('monster')) V.preload('monster').then(go); else go();
+      return;
+    }
     const go = () => {
       const pr = V.playInArena ? V.playInArena(ST.char, kind, { dmg: kind === 'ultimate' ? 1234 : 567, speed: ST.speed, noSkip: true }) : V.play(ST.char, kind, { speed: ST.speed });
       if (!pr) setTimeout(go, 150); // asset chưa tải xong: chờ rồi chạy
@@ -83,7 +94,7 @@
   function bind(root) {
     root.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.a === 'normal' || b.dataset.a === 'ultimate') play(b.dataset.a);
+      if (['normal', 'ultimate', 'mob', 'mobBoss'].includes(b.dataset.a)) play(b.dataset.a);
       else if (b.dataset.a === 'replay') play(ST.last);
       else if (b.dataset.a === 'clear') V.stopAll();
       else if (b.dataset.sp) { ST.speed = +b.dataset.sp; V.speed = ST.speed; render(); }

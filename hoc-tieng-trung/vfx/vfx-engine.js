@@ -346,8 +346,17 @@
       targetCenter: P(t, .5, .5), targetHead: P(t, .5, .22), targetGround: P(t, .5, .96), targetFront: P(t, .85, .5),
       battlefieldCenter: { x: hr.width / 2, y: hr.height / 2 }, battlefieldTop: { x: hr.width / 2, y: hr.height * .08 }, battlefieldBottom: { x: hr.width / 2, y: hr.height * .95 },
     };
-    A.attackDir = Math.atan2(A.targetCenter.y - A.casterFront.y, A.targetCenter.x - A.casterFront.x);
+    A.face = 1; // 1: người thi triển đứng phải đánh sang trái; -1: đảo vai (quái đánh người chơi)
     A.casterEl = host.querySelector('#ar-p, .ar-p'); A.targetEl = host.querySelector('#ar-b, .ar-b');
+    if (charCfg && charCfg.swap) { // đòn của quái: quái (bên trái) là người thi triển, nhân vật (bên phải) là mục tiêu
+      Object.assign(A, {
+        caster: t, target: c, casterH: t.h, targetH: c.h, face: -1,
+        casterCenter: P(t, .5, .5), casterHead: P(t, .5, .22), casterHand: P(t, .74, .55), casterGround: P(t, .5, .96), casterFront: P(t, .85, .5), casterBack: P(t, .1, .5),
+        targetCenter: P(c, .5, .52), targetHead: P(c, .5, .2), targetGround: P(c, .5, .97), targetFront: P(c, .1, .5),
+      });
+      const e = A.casterEl; A.casterEl = A.targetEl; A.targetEl = e;
+    }
+    A.attackDir = Math.atan2(A.targetCenter.y - A.casterFront.y, A.targetCenter.x - A.casterFront.x);
     return (M.anchors = A);
   };
 
