@@ -50,6 +50,10 @@
       React.play(el, [{ transform: 'translateX(0)' }, { transform: `translateX(${w}px)`, offset: s.split || .3, easing: 'ease-in' }, { transform: `translateX(${-w * 2.2}px) scale(1.04)`, offset: (s.split || .3) + .2 }, { transform: 'translateX(0)' }], { duration: s.dur / sp, easing: 'ease-out' });
     } else if (s.type === 'pulse') React.pulse(el, s.dur, sp);
     else if (s.type === 'cast') React.cast(el, A.caster.w * (s.amp || .04), s.dur, sp);
+    else if (s.type === 'filter') { // nhuộm / ngưng đọng tạm thời (chỉ hình ảnh)
+      const f = s.filter || 'grayscale(.7) brightness(1.15)';
+      React.play(el, [{ filter: 'none' }, { filter: f, offset: .12 }, { filter: f, offset: .85 }, { filter: 'none' }], { duration: s.dur / sp, composite: 'replace' });
+    }
     else if (s.type === 'hit') { if (inst.flags.impact || s.always) React.hit(el, (s.amp || 4) * inst.Q.shake, s.dur, sp, s.who === 'arena'); }
   });
 
@@ -372,6 +376,54 @@
         ctx.beginPath(); ctx.arc(b.x, y, rr, 0, Math.PI * 2); ctx.globalAlpha *= .25; ctx.fill(); ctx.globalAlpha = (s.alpha || .9) * (1 - pop); ctx.stroke();
         if (!pop) { ctx.globalAlpha *= .8; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(b.x - rr * .35, y - rr * .35, rr * .22, 0, Math.PI * 2); ctx.fill(); }
       }
+      ctx.restore();
+    } });
+  });
+
+  // ---------- vật thể giáng từ trên xuống (kim chung, phật chưởng): lơ lửng -> rơi nhanh -> nằm yên -> tan ----------
+  // s: tex, attach (targetGround), h (× targetH), py (neo đáy), lift (độ cao lơ lửng × targetH), appear, hover, fall, hold, out, s0 (tỉ lệ lúc lơ lửng)
+  R('drop', (inst, s) => {
+    const A = inst.A, g = at(inst, s.attach || 'targetGround', s.off), u = A.targetH, h = (s.h || 1.2) * u;
+    const tF = (s.appear || 0) + (s.hover || 0), tL = tF + (s.fall || 150), dur = tL + (s.hold || 300) + (s.out || 250);
+    V.add(inst, { t0: s.at, dur, prio: PRIO[s.prio || 'projectile'], draw(ctx, _k, lt) {
+      let y, sc, a = 1;
+      if (lt < tF) { const ka = clamp(lt / (s.appear || 1), 0, 1); a = ka; sc = s.s0 || .75; y = g.y - (s.lift || .6) * u + Math.sin(lt / 160) * u * .02; }
+      else if (lt < tL) { const kf = ease('in', (lt - tF) / (tL - tF)); sc = lerp(s.s0 || .75, 1, kf); y = lerp(g.y - (s.lift || .6) * u, g.y, kf); }
+      else { const kh = lt - tL; y = g.y; sc = 1 + Math.max(0, .06 - kh / 1500) * Math.sin(kh / 25); a = 1 - clamp((kh - (s.hold || 300)) / (s.out || 250), 0, 1); }
+      if (inst.flags.glow && s.glow) drawSprite(ctx, s.glow, g.x, y - h * sc * .45, { size: h * sc * 1.1, alpha: a * .35, blend: 'lighter' });
+      drawSprite(ctx, s.tex, g.x, y, { h: h * sc, px: .5, py: s.py || .97, alpha: a * (s.alpha || 1), blend: s.blend });
+    } });
+  });
+
+  // ---------- dư ảnh của boss: vẽ lại ảnh boss lệch dần, mờ dần (chỉ hình ảnh) ----------
+  // s: count, dx (× bề rộng boss mỗi bản), dur, alpha, filter (ctx.filter, trình duyệt không hỗ trợ thì bỏ qua)
+  R('echo', (inst, s) => {
+    const A = inst.A, el = A.targetEl && A.targetEl.querySelector('img'); if (!el || !V.host) return;
+    const hr = V.host.getBoundingClientRect(), r = el.getBoundingClientRect(), nw = el.naturalWidth || r.width, nh = el.naturalHeight || r.height;
+    const k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k, x0 = r.left - hr.left + (r.width - w) / 2, y0 = r.top - hr.top + (r.height - h) / 2;
+    const n = s.count || 3;
+    V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO.energy, draw(ctx, kk) {
+      const a = (s.alpha || .35) * fadeInOut(kk, .1, .5);
+      ctx.save(); ctx.globalCompositeOperation = s.blend || 'lighter'; if (s.filter) ctx.filter = s.filter;
+      for (let i = 1; i <= n; i++) {
+        const off = (s.dx || .12) * A.target.w * i * ease('outCubic', kk) * (s.dir || 1);
+        ctx.globalAlpha = a * (1 - (i - 1) / n); ctx.drawImage(el, x0 + off, y0, w, h);
+      }
+      ctx.restore();
+    } });
+  });
+
+  // ---------- kim đồng hồ quay tăng tốc ----------
+  // s: attach, off, unit, len (×unit), dur, turns (tổng vòng kim phút), color
+  R('clockHands', (inst, s) => {
+    const c = at(inst, s.attach || 'targetCenter', s.off), u = unit(inst, s), L = (s.len || .4) * u, col = s.color || '#FFE7A3';
+    V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO.energy, draw(ctx, k) {
+      const e = ease('inCubic', k) * (s.turns || 6), a = (s.alpha || 1) * fadeInOut(k, .1, .2);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.strokeStyle = col;
+      for (const [ang, len, wd] of [[e * Math.PI * 2 - Math.PI / 2, L, .035], [e * Math.PI * 2 / 12 - Math.PI / 2, L * .62, .05]]) {
+        for (const [ww, aa] of [[3, .3], [1, 1]]) { ctx.globalAlpha = a * aa; ctx.lineWidth = u * wd * ww * .5; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + Math.cos(ang) * len, c.y + Math.sin(ang) * len); ctx.stroke(); }
+      }
+      if (inst.flags.glow) drawGlowDot(ctx, col, c.x, c.y, u * .08, a);
       ctx.restore();
     } });
   });

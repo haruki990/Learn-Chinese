@@ -1,5 +1,5 @@
 """Xử lý asset VFX của một nhân vật: PNG gốc (tools/vfx/src/<nhóm>) -> WebP runtime (vfx/<nhóm>).
-Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
+Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc, khong, thoi, kimcuong. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
 
 Mỗi ảnh:
  1. Bỏ lớp "sương" alpha rất thấp (alpha 2..14 phủ cả ảnh, tạo khung vuông mờ khi vẽ chế độ lighter).
@@ -82,6 +82,21 @@ GROUPS = {
              'splash': (330, 8, 0, 80), 'pool': (340, 8, 0, 78), 'smoke_trail': (300, 8, 0, 80), 'skull_cloud': (320, 8, 0, 80)},
         GAMMA={'smoke_trail': 1.2}, HAZE=20,
         POINTS={'poison_orb': {'tail': (440, 44), 'tip': (155, 254)}, 'smoke_trail': {'tail': (439, 64), 'tip': (37, 284)}}),
+    'khong': dict(  # sương tím nhạt phủ quanh: HAZE + DESAT
+        CFG={'void_orb': (280, 8, 0, 80), 'rift': (330, 8, 0, 80), 'black_hole': (360, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'burst': (330, 8, 0, 80), 'shockwave': (320, 8, 0, 78), 'rift_trail': (300, 8, 0, 80), 'portal': (300, 8, 0, 80)},
+        GAMMA={'rift_trail': 1.3, 'rift': 1.1}, HAZE=30, DESAT=(.12, .18, 170),
+        POINTS={'rift_trail': {'tail': (470, 90), 'tip': (40, 400)}}),
+    'thoi': dict(  # quầng trắng kem dày phủ toàn atlas: tách --thr=130, HAZE cao + DESAT
+        CFG={'clock': (420, 8, 0, 80), 'time_wheel': (340, 8, 0, 80), 'gears': (300, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'burst': (330, 8, 0, 80), 'ripple': (320, 8, 0, 78), 'afterimage': (340, 8, 0, 80), 'hourglass': (260, 8, 0, 80)},
+        GAMMA={'afterimage': 1.2}, HAZE=40, DESAT=(.1, .15, 150),
+        POINTS={}),
+    'kimcuong': dict(  # quầng vàng kem dày: HAZE cao + DESAT
+        CFG={'palm': (360, 8, 0, 82), 'bell': (400, 8, 0, 82), 'lotus_seal': (400, 8, 0, 80), 'crystal_orb': (280, 8, 0, 80),
+             'burst': (330, 8, 0, 80), 'shockwave': (320, 8, 0, 78), 'palm_trail': (340, 8, 0, 80), 'crystal': (260, 8, 0, 80)},
+        GAMMA={'palm_trail': 1.2}, HAZE=40, DESAT=(.1, .15, 150),
+        POINTS={'palm_trail': {'tail': (470, 300), 'tip': (100, 180)}}),
 }
 CFG, GAMMA, POINTS = GROUPS[GROUP]['CFG'], GROUPS[GROUP]['GAMMA'], GROUPS[GROUP]['POINTS']
 HAZE = GROUPS[GROUP].get('HAZE', 14)
