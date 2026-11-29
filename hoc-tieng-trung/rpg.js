@@ -476,6 +476,7 @@ function gBars() {
   const W = gW(), hb = $('#gb-bh'), pb = $('#gb-ph');
   if (hb) { hb.style.width = Math.max(0, W.hp / W.max * 100) + '%'; $('#gb-bt').textContent = Math.max(0, W.hp) + ' / ' + W.max; }
   if (pb) { pb.style.width = Math.max(0, GB.php / GB.pmax * 100) + '%'; $('#gb-pt').textContent = Math.max(0, Math.round(GB.php)) + ' / ' + GB.pmax + (GB.shield > 0 ? ' · 🛡️ ' + Math.round(GB.shield) : ''); }
+  if (GB) { gRage('gb', GB.combo); const cb = $('#gb-cb'); if (cb) cb.textContent = GB.combo ? 'x' + GB.combo : ''; }
 }
 // ---------- ảnh boss: chibi nền trong suốt trong bosses/<id>.webp (quay mặt sang phải); thiếu file thì dùng ảnh cũ nhúng trong game-data.js ----------
 const gBossSrc = id => 'bosses/' + id + '.webp';
@@ -542,12 +543,78 @@ const GAR_CSS = `
 @media (max-width:520px){.gbs .ar-u{width:36%;height:132px;top:14px}}
 .gbs .ar+div{background:rgba(10,9,14,.62);border-radius:10px;padding:6px 10px;margin-top:2px!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .gbs .opt{background:rgba(255,255,255,.07)}
-.gbs>.mut:last-child{color:#d6d3ca;text-shadow:0 1px 2px #000}`;
+.gbs>.mut:last-child{color:#d6d3ca;text-shadow:0 1px 2px #000}
+/* ---- trận boss toàn màn hình (.gbs-w): máy tính/ngang = câu hỏi trái + sân đấu phải; điện thoại dọc = sân trên, câu hỏi dưới ---- */
+.wrap:has(.gbs-w){max-width:none;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;margin:0;border-radius:0;padding:8px 10px 10px}
+.wrap:has(.gbs-w)>.top{display:none}
+.wrap:has(.gbs-w) #nav{flex:none;flex-wrap:nowrap;overflow-x:auto;gap:4px;margin-bottom:8px;scrollbar-width:none}
+.wrap:has(.gbs-w) #nav button{flex:1 0 auto;min-width:0;padding:6px 10px;font-size:13px}
+.wrap:has(.gbs-w) #nav button.on::after{display:none}
+.wrap:has(.gbs-w) #view{flex:1;min-height:0}
+body:has(.gbs-w) #cl-bar{display:none}
+.gbs.gbs-w{height:100%;margin:0;padding:0;border-radius:14px}
+.gbs.gbs-w::before{inset:0;aspect-ratio:auto;min-height:0;background-size:cover;background-position:50% 30%;filter:blur(16px) brightness(.38) saturate(1.2);transform:scale(1.1);-webkit-mask-image:none;mask-image:none}
+.gbw{display:grid;height:100%;gap:10px;padding:10px;box-sizing:border-box;grid-template-columns:minmax(320px,1fr) minmax(0,1fr);grid-template-rows:100%;grid-template-areas:"qa st"}
+.gbw-st{grid-area:st;position:relative;min-height:0;border-radius:12px;overflow:hidden;background:var(--gbc) var(--gbg) 50% 30%/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.5)}
+.gbs .gbw .ar{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;min-height:0;max-height:none;border-radius:0}
+.gbs .gbw .ar-u{top:auto;bottom:15%;height:auto;aspect-ratio:4/3;width:46%;max-height:52%;max-width:none}
+.gbs .gbw .ar-b{left:2%}.gbs .gbw .ar-p{right:2%;width:42%}
+.gbw-hp{position:absolute;top:8px;width:calc(50% - 14px);max-width:330px;z-index:1;pointer-events:none;padding:5px 8px 6px;border-radius:10px;background:linear-gradient(180deg,rgba(8,7,12,.72),rgba(8,7,12,.42));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);font-size:13px;line-height:1.25;text-shadow:0 1px 2px #000}
+.gbw-hb{left:8px}.gbw-hpp{right:8px}
+.gbw-nm{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.gbw-nm b{overflow:hidden;text-overflow:ellipsis}
+.gbw-nm .gbw-v{margin-left:auto;flex:none;color:#d6d3ca;font-size:12px}
+.gbw-hpp .gbw-nm{flex-direction:row-reverse}.gbw-hpp .gbw-nm .gbw-v{margin-left:0;margin-right:auto}
+.gbw-hp .bar{height:9px;margin:4px 0 0}
+.gbw-hpp .bar{transform:scaleX(-1)} /* máu nhân vật rút từ trái sang phải, đối xứng với boss */
+.gbw-sub{font-size:11px;color:#ffb0a8;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbw-cb{color:#ffd23f;font-weight:700;font-size:12px}
+.gbw-rage{display:flex;gap:2px;margin-top:4px;flex-direction:row-reverse}
+.gbw-rage i{flex:1;height:7px;border-radius:2px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:background .25s,box-shadow .25s}
+.gbw-rage i.on{background:linear-gradient(180deg,#ffb35c,#e8562a);box-shadow:0 0 4px rgba(255,120,40,.6)}
+.gbw-rage.lit i.s{background:linear-gradient(180deg,#fff2b0,#ffc93c);box-shadow:0 0 8px #ffc93c,0 0 2px #fff;animation:gbwGlow 1s ease-in-out infinite}
+.gbw-rage.max i{background:linear-gradient(180deg,#fff,#ffd23f 40%,#ff6a3d);box-shadow:0 0 10px #ff9a3c,0 0 3px #fff;animation:gbwGlow .5s ease-in-out infinite}
+.gbw-rl{font-size:11px;color:#ffcf7a;margin-top:2px;text-align:right;min-height:14px}
+.gbw-rage.lit+.gbw-rl,.gbw-rage.max+.gbw-rl{color:#fff2b0;font-weight:700}
+@keyframes gbwGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
+.gbw-qa{grid-area:qa;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.gbw-tm{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(10,9,14,.55)}
+.gbw-tm b{font-size:20px;min-width:46px;text-align:center}
+.gbw-tm .bar{flex:1;margin:0}
+.gbw-inf{font-size:12px;color:var(--mut);text-align:left;padding:0 4px;line-height:1.35}
+.gbw-qa>.card{margin:0;padding:14px 14px 12px;flex:none}
+.gbw-qa .opt{margin-top:7px;padding:10px 12px}
+.gbs .gbw-qa>.mut:last-child{min-height:40px;text-align:center;color:#d6d3ca;text-shadow:0 1px 2px #000;font-size:14px}
+@media (max-width:820px) and (orientation:portrait),(max-width:560px){
+  .gbw{grid-template-columns:100%;grid-template-rows:40% minmax(0,1fr);grid-template-areas:"st" "qa";gap:6px;padding:6px}
+  .gbw-hp{font-size:12px;padding:4px 6px 5px;top:6px;width:calc(50% - 10px)}.gbw-hb{left:6px}.gbw-hpp{right:6px}
+  .gbw-hb .gbw-nm>span:not(.gbw-v){display:none}
+  .gbs .gbw .ar-u{bottom:8%;max-height:60%}
+  .gbw-tm{padding:3px 8px}.gbw-tm b{font-size:16px}
+  .gbw-qa{gap:6px}
+  .gbw-qa>.card{padding:8px 10px}
+  .gbw-qa .opt{margin-top:6px;padding:7px 10px;font-size:15px}
+  .gbw-inf{display:none}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .wrap:has(.gbs-w){padding:4px 6px 6px}
+  .wrap:has(.gbs-w) #nav{margin-bottom:4px}
+  .wrap:has(.gbs-w) #nav button{padding:4px 8px;font-size:12px}
+  .gbw{gap:6px;padding:6px}
+  .gbw-qa>.card{padding:8px 10px}
+  .gbw-qa .opt{margin-top:0;padding:6px 8px;font-size:15px}
+  .gbw-qa #gb-o,.gbw-qa #cp-o{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .gbw-hb .gbw-nm>span:not(.gbw-v){display:none}
+  .gbw-inf{display:none}
+  .gbw-tm{padding:3px 8px}.gbw-tm b{font-size:17px}
+}
+@media (hover:none){.gbs .gbw-qa>.mut:last-child{font-size:0;min-height:30px}.gbs .gbw-qa>.mut:last-child *{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.gbw-rage i{animation:none!important}}`;
 // nền sân đấu theo từng boss: bg/<id>.webp (16:9, trên: quái trái / người phải, nửa dưới tối cho câu hỏi). GBGC: màu đáy ảnh để nối liền phần dưới
 const GBGC = { thaothiet: '#120d1d', cungky: '#190c0d', daongot: '#23110d', hondon: '#190d12', cuuviho: '#211b23', bachtrach: '#2c282f', phuchu: '#0e2532', chuyem: '#241114',
   tuonglieu: '#171425', quynguu: '#121f2e', biphuong: '#142837', anhchieu: '#27242c', unglong: '#181e2d', chuclong: '#1e1319', thanhlong: '#121f21', phuonghoang: '#1e1e2a' };
 const gBgSrc = bs => 'bg/' + bs.id + '.webp';
-const gScene = (bs, inner) => `<div class="gbs" style="--gbg:url('${gBgSrc(bs)}');--gbc:${GBGC[bs.id] || '#0d0c12'}">${inner}</div>`;
+const gScene = (bs, inner, cls) => `<div class="gbs${cls ? ' ' + cls : ''}" style="--gbg:url('${gBgSrc(bs)}');--gbc:${GBGC[bs.id] || '#0d0c12'}">${inner}</div>`;
 function gPreloadBg(bs) { if (bs && !gPreloadBg[bs.id]) { gPreloadBg[bs.id] = new Image(); gPreloadBg[bs.id].src = gBgSrc(bs); } }
 function gArenaHTML(bossId, charId) {
   if (!document.getElementById('gar-css')) { const s = document.createElement('style'); s.id = 'gar-css'; s.textContent = GAR_CSS; document.head.appendChild(s); }
@@ -558,6 +625,9 @@ const gArReplay = (el, cls) => { if (!el) return; el.classList.remove(cls); void
 function gArSpawn(html, x, y, ms) { // x, y: % trong sân đấu
   const ar = document.getElementById('ar'); if (!ar) return;
   const d = document.createElement('div'); d.innerHTML = html; const e = d.firstChild;
+  // bố cục toàn màn hình: nhân vật đứng thấp và to hơn → quy đổi y (vốn tính cho khung cũ: nhân vật từ ~4% cao ~58%) theo khung nhân vật thật
+  const pr = ar.closest('.gbw') && document.getElementById('ar-p');
+  if (pr && ar.clientHeight) { const t = pr.offsetTop / ar.clientHeight * 100, h = pr.offsetHeight / ar.clientHeight * 100; y = t + (y - 4) / 58 * h; }
   e.style.left = x + '%'; e.style.top = y + '%'; ar.appendChild(e); setTimeout(() => e.remove(), ms || 1000);
 }
 // kind: 'atk' (mình đánh trúng), 'miss' (mình đánh trượt), 'hurt' (quái gây sát thương khi trả lời sai), 'block' (đỡ được), 'dot' (độc)
@@ -588,16 +658,41 @@ function gArenaFx(kind, o) {
     gArReplay(P, 'hit'); gArSpawn(`<div class="ar-n bad" style="color:#7dff6a">☠ -${o.dmg}</div>`, 76, 24);
   }
 }
+// khung trận boss toàn màn hình, dùng chung cho đánh quái tuần (p='gb') và đánh boss nhóm (p='cp')
+// o: { p, sub: dòng nhỏ dưới máu boss, info: dòng hệ/khắc chế, hint, tm: có thanh thời gian, extra: html thêm dưới log }
+function gBattleHTML(bs, o) {
+  const p = o.p;
+  return gScene(bs, `<div class="gbw">
+  <div class="gbw-st">${gArenaHTML(bs.id, S.hero.char)}
+    <div class="gbw-hp gbw-hb"><div class="gbw-nm"><b>${esc(bs.n)}</b><span>${bs.h}</span><span class="gbw-v" id="${p}-bt"></span></div>
+      <div class="bar"><i id="${p}-bh" style="width:100%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 55%),linear-gradient(90deg,#9e2a1f,#e0503b)"></i></div>${o.sub ? `<div class="gbw-sub">${o.sub}</div>` : ''}</div>
+    <div class="gbw-hp gbw-hpp"><div class="gbw-nm"><b>${esc(S.hero.name)}</b><span class="gbw-cb" id="${p}-cb"></span><span class="gbw-v" id="${p}-pt"></span></div>
+      <div class="bar"><i id="${p}-ph" style="width:100%"></i></div>
+      <div class="gbw-rage" id="${p}-rg"></div><div class="gbw-rl" id="${p}-rl"></div></div>
+  </div>
+  <div class="gbw-qa">
+    <div class="gbw-tm"><b id="${p}-tm">${o.tm || ''}</b><div class="bar g"><i id="${p}-tb" style="width:100%"></i></div></div>
+    ${o.info ? `<div class="gbw-inf">${o.info}</div>` : ''}
+    <div class="card" id="${p}-q"></div>${o.extra || ''}<div id="${p}-log" class="mut">${o.hint || ''}</div>
+  </div></div>`, 'gbs-w');
+}
+// thanh nộ: 2×N ô (N = số câu đúng liên tiếp để tung chiêu, mặc định 5). Đủ N: nửa đầu sáng (chiêu thường), đủ 2N: cả thanh rực (tuyệt kỹ)
+function gRage(p, combo) {
+  const el = document.getElementById(p + '-rg'); if (!el) return;
+  const ev = window.fxUltCombo ? fxUltCombo() : GULT_COMBO, n = ev * 2;
+  if (el.children.length !== n) el.innerHTML = '<i></i>'.repeat(n);
+  const f = combo > 0 && combo % n === 0 ? n : combo % n;
+  [...el.children].forEach((s, i) => { s.className = i < f ? (i < ev && f >= ev ? 's' : 'on') : ''; });
+  el.classList.toggle('lit', f >= ev && f < n); el.classList.toggle('max', f === n);
+  const rl = document.getElementById(p + '-rl');
+  if (rl) rl.textContent = f === n ? '🔥 Tuyệt kỹ!' : f >= ev ? `✨ Chiêu thức! · Nộ ${f}/${n}` : f ? `Nộ ${f}/${n}` : '';
+}
 function gDrawBattle() {
   const W = gW(), bs = GBOSS[W.boss];
-  view.innerHTML = gScene(bs, `<div class="card" style="padding:10px">${gArenaHTML(bs.id, S.hero.char)}
-    <div style="text-align:left;margin-top:6px"><b>${esc(bs.n)}</b> ${bs.h} <span class="mut">· ${esc(bs.el)} · ${REALMS[W.ri].n}</span>${W.x ? ` <span class="bad-t" style="font-weight:700">⚠️ Vượt ${W.x} cảnh giới · nhận sát thương ×${GCFG.overTaken}</span>` : ''}
-    <div class="bar" style="height:14px"><i id="gb-bh" style="width:100%;background:#d0402f"></i></div><div class="mut" id="gb-bt"></div>
-    <div class="mut">${esc(bs.abn)}</div><div class="${GB.mu.cls}" style="font-size:13px">${gElChips(GB.mu.els)} vs ${gElLabel(S.hero.char || 'kiem')}: ${GB.mu.txt}</div></div></div>
-  <div class="card" style="padding:10px;text-align:left"><div style="display:flex;align-items:center;gap:10px">${bustImg(44)}<div style="flex:1"><b>${esc(S.hero.name)}</b> <span class="mut" id="gb-cb"></span>
-    <div class="bar"><i id="gb-ph" style="width:100%"></i></div><div class="mut" id="gb-pt"></div></div><div style="text-align:center"><b id="gb-tm" style="font-size:22px">${GB.total}s</b></div></div>
-    <div class="bar g"><i id="gb-tb" style="width:100%"></i></div></div>
-  <div class="card" id="gb-q"></div><div id="gb-log" class="mut" style="min-height:44px;text-align:center">Phím 1–4: chọn đáp án · Enter: sang câu tiếp / bỏ qua chiêu cuối</div>`);
+  view.innerHTML = gBattleHTML(bs, { p: 'gb', tm: GB.total + 's',
+    sub: W.x ? `⚠️ Vượt ${W.x} cảnh giới · nhận sát thương ×${GCFG.overTaken}` : '',
+    info: `<b>${esc(bs.n)}</b> · ${esc(bs.el)} · ${REALMS[W.ri].n} · ${esc(bs.abn)}<br><span class="${GB.mu.cls}">${gElChips(GB.mu.els)} vs ${gElLabel(S.hero.char || 'kiem')}: ${GB.mu.txt}</span>`,
+    hint: 'Phím 1–4: chọn đáp án · Enter: sang câu tiếp / bỏ qua chiêu cuối' });
   gBars();
 }
 function gNextQ() {
@@ -605,7 +700,7 @@ function gNextQ() {
   if (GB.poison > 0) { const pd = GB.poison * Math.max(2, Math.round(gW().atk * .05)) * (GB.W ? GCFG.overTaken : 1); GB.php -= gPetAbsorb(pd); gBars(); gArenaFx('dot', { dmg: pd }); if (GB.php <= 0 && !gPetRevive()) return gEndBattle('dead'); }
   const q = GB.q = gQuestion(); GB.locked = false;
   $('#gb-q').innerHTML = `${q.stem}<div id="gb-o">${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="kn">${i + 1}</span>${o.label}</button>`).join('')}</div>`;
-  $('#gb-cb').textContent = GB.combo ? 'Liên kích x' + GB.combo : '';
+  $('#gb-cb').textContent = GB.combo ? 'x' + GB.combo : '';
   const sp = $('#gq-spk'); if (sp) sp.onclick = () => speak(q.word);
   if (q.speakOnShow && q.word) speak(q.word);
   $('#gb-o').onclick = e => { const b = e.target.closest('.opt'); if (b && !GB.locked && !GB.over) gAnswer(+b.dataset.i); };
