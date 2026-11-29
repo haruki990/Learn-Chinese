@@ -428,7 +428,7 @@ async function cpAnswer(i) {
     total = cpHit(B); log = total ? `⚔️ ${total} sát thương` : '💨 Trượt!';
     if (B.combo % fxUltCombo() !== 0) gArenaFx(total ? 'atk' : 'miss', { dmg: total });
     const c = fxCur(); if (c && c.fx === 'heal') { const h = Math.round(B.pmax * c.v / 100); B.php = Math.min(B.pmax, B.php + h); log += ` · 💚 +${h} HP`; }
-    if (B.combo % fxUltCombo() === 0) { const ud = Math.max(1, cpHit(B, GULT_MULT * fxUltMul())); total += ud; ult = gUltEl(); log = `🌟 <b>Chiêu cuối</b>: ${ud} sát thương<br>` + log; }
+    if (B.combo % fxUltCombo() === 0) { const ud = Math.max(1, cpHit(B, GULT_MULT * fxUltMul())); total += ud; ult = gUltEl(); B.ultDmg = ud; log = ((window.vfxSkillLog && vfxSkillLog(B.combo, fxUltCombo(), ud)) || `🌟 <b>Chiêu cuối</b>: ${ud} sát thương<br>`) + log; }
     if (total && B.st.fx.vamp) B.php = Math.min(B.pmax, B.php + Math.round(total * B.st.fx.vamp / 100));
     B.dmg += total;
     if (total) cpApi('hit', { room: CP.room, pid: CP.pid, dmg: total, round: B.round }).then(r => { if (r && r.kill) { B.kill = true; toast('🗡️ Bạn đã kết liễu boss!'); } }).catch(() => {});
@@ -443,7 +443,7 @@ async function cpAnswer(i) {
   $('#cp-log').innerHTML = `${log}<div class="mut" style="margin-top:4px">${q.expl}</div>`;
   const nx = $('#nx'); if (nx) nx.classList.remove('hide');
   const next = () => { if (!CP || !CP.B || CP.B !== B || B.over) return; B.nt = setTimeout(cpNextQ, right ? 1100 : 1700); };
-  if (ult) { B.pauseAt = 1; await gUltPlay(ult, { boss: gBossSrc(GBOSS[B.boss].id) }); B.pauseAt = 0; }
+  if (ult) { B.pauseAt = 1; await gUltPlay(ult, { boss: gBossSrc(GBOSS[B.boss].id), arena: { combo: B.combo, every: fxUltCombo(), dmg: B.ultDmg } }); B.pauseAt = 0; }
   next();
 }
 function cpEnd(st) {
