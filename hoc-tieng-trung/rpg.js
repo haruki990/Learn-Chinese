@@ -829,6 +829,14 @@ function gLeave() { if (GB && !GB.over) gEndBattle('leave', true); GB = null; }
 window.addEventListener('pagehide', () => { try { gLeave(); } catch (e) {} });
 
 // ---------- màn hình chiến đấu ----------
+// thẻ "Chiêu thức" ở tab Trận chiến: nhân vật có skill VFX thì hiện chiêu thường + chiêu cuối của nhân vật, nút mở màn xem mô phỏng
+function gSkillCardHTML() {
+  const id = (S.hero && S.hero.char) || 'kiem', V = window.VFX, C = V && V.chars && V.chars[id], ev = typeof fxUltCombo === 'function' ? fxUltCombo() : GULT_COMBO;
+  if (C && C.normal && C.ultimate && window.vSkillShow) return `<b>⚔️ Chiêu thức của ${esc(C.label || id)}</b><div style="margin:4px 0 0">⚡ <b>${C.normal.chineseName} ${esc(C.normal.skillName)}</b> <span class="mut">· đúng liên tiếp ${ev}, ${ev * 3}… câu</span><br>🌟 <b>${C.ultimate.chineseName} ${esc(C.ultimate.skillName)}</b> <span class="mut">· đúng liên tiếp ${ev * 2}, ${ev * 4}… câu</span><br><span class="mut" style="font-size:12px">Mỗi lần tung chiêu là 1 đòn chắc chắn trúng ×${GULT_MULT} sát thương.</span></div>
+    <div class="row" style="margin-top:6px"><button id="gult">🎬 Xem mô phỏng chiêu thức</button></div>`;
+  return `<b>🌟 Chiêu cuối:</b> ${GEL[gUltEl()].e} ${GULT[gUltEl()].h} ${esc(GULT[gUltEl()].n)} <span class="mut">· tung ra khi đúng liên tiếp ${GULT_COMBO} câu trong trận (×${GULT_MULT} sát thương)</span>
+    <div class="row" style="margin-top:6px"><button id="gult">🎬 Xem chiêu cuối 14 hệ</button></div>`;
+}
 function vFight() {
   const W = gEnsureWeek(), bs = GBOSS[W.boss], st = gStats(), cd = gCD(), pct = Math.max(0, W.hp / W.max * 100);
   gPreloadBg(bs);
@@ -848,14 +856,13 @@ function vFight() {
     <p class="mut" style="text-align:left;margin:8px 0 0">Mỗi trận là một chuỗi câu hỏi từ vựng và ngữ pháp trong ${GCFG.battleSec} giây, mỗi câu đúng được cộng thêm ${GCFG.timeBonus} giây. Đúng thì bạn tấn công (sát thương theo ATK, CRIT, HIT, SPD và trang bị của bạn), sai thì quái phản công. Mẹo: nhấn phím 1–4 để chọn nhanh, Enter để qua câu. Sau trận phải chờ ${GCFG.cooldownH} giờ.</p></div>
   <div class="card" style="text-align:left"><b>Sức chiến đấu: ${gCP(st)}</b> <span class="mut">(HP ${st.hp} · ATK ${st.atk} · DEF ${st.def} · CRIT ${st.crit}% · SPD ${st.spd} · HIT ${st.hit})</span>
     <p class="mut" style="margin:6px 0 0">Trang bị mạnh hơn ở tab Tu tiên → Trang bị. Đồ rơi theo đúng phẩm cảnh giới hiện tại khi đúng liên tiếp ${GCFG.comboDrop} câu; phẩm cao hơn chỉ có từ quái tuần, độ kiếp và rương chuỗi ngày cao.</p></div>
-  <div class="card" style="text-align:left"><b>🌟 Chiêu cuối:</b> ${GEL[gUltEl()].e} ${GULT[gUltEl()].h} ${esc(GULT[gUltEl()].n)} <span class="mut">· tung ra khi đúng liên tiếp ${GULT_COMBO} câu trong trận (×${GULT_MULT} sát thương)</span>
-    <div class="row" style="margin-top:6px"><button id="gult">🎬 Xem chiêu cuối 14 hệ</button></div></div>
+  <div class="card" style="text-align:left">${gSkillCardHTML()}</div>
   <h3 style="margin:14px 0 6px;text-align:left">📜 Sơn Hải Chí <span class="mut" style="font-size:14px">(${S.beast.length}/${GBOSS.length} đã mở)</span></h3>
   <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${GBOSS.map(b => { const u = S.beast.includes(b.id); return `<button class="chest" data-b="${b.id}" style="display:block;padding:6px;${u ? '' : 'filter:grayscale(1) brightness(.5)'}">${gBossCard(b, { small: true })}<span class="mut">${u ? 'Đọc truyện' : 'Hạ gục để mở khóa'}</span></button>`; }).join('')}</div>
   ${S.hist.length ? `<h3 style="margin:14px 0 6px;text-align:left">Lịch sử các tuần</h3><div class="card" style="padding:6px 10px;text-align:left">${S.hist.slice().reverse().map(h => `<div class="realm"><span style="flex:1">Tuần ${(h.k % 52) + 1}: ${esc(GBOSS[h.boss].n)}</span><span class="mut">${h.dmg} sát thương ${h.dead ? '· 👑 hạ gục' : ''}</span></div>`).join('')}</div>` : ''}
   <p class="mut" style="text-align:left">Lưu ý: app chạy trên máy bạn nên "bảng xếp hạng" chỉ ghi kỷ lục của chính bạn, không so với người khác.</p>`;
   const f = $('#gfight'); if (f) f.onclick = () => gStartBattle();
-  $('#gult').onclick = vUltGallery;
+  $('#gult').onclick = () => { if (!(window.vSkillShow && vSkillShow())) vUltGallery(); };
   const pl = $('#gpill'); if (pl) pl.onclick = () => { S.cdPills--; S.nextBattle = 0; save(); toast('Đã hồi sức hoàn toàn'); vFight(); };
   const bp = $('#gbuyp'); if (bp) bp.onclick = () => { S.ls -= GCFG.pillCD; S.cdPills++; save(); header(); vFight(); };
   view.onclick = e => { const o = e.target.closest('[data-over]'); if (o) { if (confirm('Vượt cấp khiêu chiến ' + REALMS[+o.dataset.over].n + '? Sát thương bạn nhận vào sẽ ×' + GCFG.overTaken + '.')) gStartBattle(+o.dataset.over); return; }
