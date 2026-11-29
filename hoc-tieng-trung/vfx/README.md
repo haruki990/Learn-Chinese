@@ -7,14 +7,22 @@ Hiệu ứng chiêu vẽ bằng **Canvas 2D** ngay trong sân đấu `#ar`: text
 | File | Vai trò |
 |---|---|
 | `vfx-engine.js` | Lõi: VFXManager (1 canvas, 1 vòng rAF, tự dừng khi rảnh), AssetManager (manifest, nạp lười theo nhân vật, lỗi không làm hỏng game), SpriteRenderer (pivot, hướng gốc, giữ tỷ lệ, blend), timeline theo thời gian thực, ParticleSystem (pool cố định), đường bay thẳng/Bezier, TrailSystem, phản ứng nhân vật/boss (Web Animations API), chất lượng Low/Medium/High |
-| `vfx-effects.js` | Primitive dùng chung: `glow`, `gather`, `burst`, `react`, `slash`, `impact`, `shockwave`, `flash`, `magicCircle`, `volley`, `bigProjectile`, `pillar` |
+| `vfx-effects.js` | Primitive dùng chung: `glow`, `gather`, `burst`, `react`, `slash`, `impact`, `shockwave`, `flash`, `magicCircle`, `volley` (vòng triệu hồi rồi phóng; `to` để gom về 1 điểm), `bigProjectile` (`wave` cho quỹ đạo uốn lượn), `pillar`, `orbit` (bay vòng quanh boss), `lightning` (sét gãy khúc có nhánh: `line` / `sky` / `radial`) |
 | `skills-sword.js` | Kiếm Tu (`kiem`): asset manifest + 2 chiêu (chỉ dữ liệu timeline) |
 | `skills-hoa.js` | Hỏa Tu (`hoa`): Liệt Diễm Hỏa Cầu + Phượng Hoàng Phần Thiên |
+| `skills-thuy.js` | Thủy Tu (`thuy`): Huyền Thủy Kích + Thủy Long Khiếu Hải |
+| `skills-moc.js` | Mộc Tu (`moc`): Thanh Mộc Phi Diệp + Vạn Mộc Sinh Trưởng |
+| `skills-dia.js` | Thổ Tu / Đại Địa (`dia`): Địa Liệt Thạch + Sơn Nhạc Trấn Áp |
+| `skills-loi.js` | Lôi Tu (`loi`): Tử Lôi Kích + Cửu Thiên Lôi Kiếp (sét phân nhánh procedural) |
+| `skills-bang.js` | Băng Tu (`bang`): Hàn Băng Thương + Vạn Lý Băng Phong |
+| `skills-phong.js` | Phong Tu (`phong`): Thanh Phong Trảm + Cửu Thiên Phong Bạo |
 | `vfx-hook.js` | Nối vào trận đấu hiện có (ghi đè `gUltPlay` khi gọi từ trận, nhân vật có skill VFX thì vẽ trong sân, không thì phát video như cũ) |
 | `vfx-preview.js` | Bảng thử hiệu ứng, chỉ nạp khi mở `index.html?vfx=1` |
-| `sword/*.webp`, `hoa/*.webp` | Texture runtime (PNG gốc ở `tools/vfx/src/<nhóm>/`) |
+| `<nhóm>/*.webp` | Texture runtime, mỗi nhân vật 8 ảnh (PNG gốc ở `tools/vfx/src/<nhóm>/`, atlas gốc `_atlas.png`) |
 
 Thứ tự nạp trong `index.html` (sau `ult-fx.js`): `vfx-engine.js` → `vfx-effects.js` → `skills-*.js` → `vfx-hook.js`.
+
+Texture `bang_wolf` (sói băng) chưa có trong timeline vì đặc tả chiêu Băng không nhắc tới; đã đăng ký sẵn để làm biến thể sau. `loi_serpent` chỉ hiện mờ trong lôi vân.
 
 ## Luật kích hoạt (không đổi gameplay)
 
@@ -28,7 +36,7 @@ Game vẫn tung chiêu ở **đúng mốc cũ** (`GULT_COMBO` = 5 câu đúng li
 ## Thêm nhân vật mới (ví dụ Lôi Tu, id `loi`)
 
 1. **Asset**: đặt PNG có alpha vào `tools/vfx/src/<nhóm>/` (ví dụ `tools/vfx/src/loi/`). 4–8 ảnh là đủ. Nếu là 1 atlas 4×2: `python tools/vfx/split_atlas.py atlas.png tools/vfx/src/loi ten1 ... ten8` (tách theo mảng alpha, không cắt lưới cứng nên phần tràn sang ô bên vẫn giữ đúng chủ).
-2. **Xử lý**: thêm nhóm vào `GROUPS` trong `tools/vfx/process_vfx.py`: `CFG` (cạnh dài runtime, chỉ thu nhỏ), `GAMMA` (gọn quầng mờ), `POINTS` (đuôi/đầu đo bằng pixel trên ảnh gốc để có hướng gốc). Chạy `python tools/vfx/process_vfx.py <nhóm>`: ra `vfx/<nhóm>/*.webp` và in kích thước, pivot, `nativeDeg`. Kiểm tra: không còn "khung sương" alpha thấp, không cắt mất mũi/viền sáng.
+2. **Xử lý**: thêm nhóm vào `GROUPS` trong `tools/vfx/process_vfx.py`: `CFG` (cạnh dài runtime, chỉ thu nhỏ), `GAMMA` (gọn quầng mờ), `POINTS` (đuôi/đầu đo bằng pixel trên ảnh gốc để có hướng gốc). Chạy `python tools/vfx/process_vfx.py <nhóm>`: ra `vfx/<nhóm>/*.webp` và in kích thước, pivot, `nativeDeg`. Kiểm tra: không còn "khung sương" alpha thấp, không cắt mất mũi/viền sáng. Atlas có lớp sương nền (Mộc, Phong): tách với `--thr=90`, đặt `HAZE` cao hơn (30–40) và `DESAT=(bão hoà, độ mềm, alpha tối đa)` để xoá sương trắng xám mà không mất nét sáng.
 3. **Chiêu**: tạo `vfx/skills-<nhóm>.js` theo mẫu `skills-sword.js` / `skills-hoa.js`:
    ```js
    VFX.AssetManager.register('loi', { loi_bolt: { src: 'vfx/loi/bolt.webp', w: 256, h: 120, px: .5, py: .5, nativeDeg: 180, blend: 'lighter', cat: 'projectile' } /* ... */ });

@@ -257,4 +257,62 @@
       drawSprite(ctx, s.tex, x, y, { size: size * depth, dir, alpha: fadeInOut(k, .12, .3) * (s.alpha || 1), blend: s.blend });
     } });
   });
+
+  // ---------- sét phân nhánh (procedural, không texture) ----------
+  // Đường gãy khúc bằng midpoint displacement + nhánh con; vẽ lại hình mới mỗi `flicker` ms để chớp nháy.
+  // s.mode: 'line' (from -> to, grow: lan dần theo thời gian), 'sky' (giáng từ trên xuống quanh mục tiêu),
+  //         'radial' (toả ra từ tâm nổ). count, stagger (ms), life (ms), w (độ dày × targetH/100), color, core, branch (0..1)
+  function boltPts(ax, ay, bx, by, disp, depth, out, br, brLen) {
+    const pts = [[ax, ay], [bx, by]];
+    let d = disp;
+    for (let it = 0; it < depth; it++) {
+      for (let i = pts.length - 1; i > 0; i--) {
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0) || 1;
+        const off = rnd(-d, d);
+        pts.splice(i, 0, [(x0 + x1) / 2 + (-(y1 - y0) / L) * off, (y0 + y1) / 2 + ((x1 - x0) / L) * off]);
+      }
+      d *= .55;
+    }
+    out.push({ pts, w: 1 });
+    if (br > 0) for (let i = 2; i < pts.length - 2; i++) if (Math.random() < br / pts.length * 6) {
+      const [x, y] = pts[i], [nx, ny] = pts[i + 1], dir = Math.atan2(ny - y, nx - x) + rnd(.45, .9) * (Math.random() < .5 ? -1 : 1);
+      const len = brLen * rnd(.35, 1) * (1 - i / pts.length);
+      const sub = []; boltPts(x, y, x + Math.cos(dir) * len, y + Math.sin(dir) * len, len * .22, Math.max(2, depth - 2), sub, 0, 0);
+      sub.forEach(b => { b.w = .45; b.from = i / pts.length; out.push(b); });
+    }
+  }
+  R('lightning', (inst, s) => {
+    const A = inst.A, u = A.targetH, n = s.count || 1, life = s.life || 220, flick = s.flicker || 45;
+    const col = s.color || '#C77DFF', core = s.core || '#FBF2FF', W = (s.w || 1) * clamp(u / 100, .7, 1.6);
+    for (let j = 0; j < n; j++) {
+      let a, b;
+      if (s.mode === 'sky') {
+        const g = at(inst, 'targetGround'), x = g.x + rnd(-1, 1) * (s.spread || .5) * A.target.w + (s.offs ? s.offs[j % s.offs.length] * A.target.w : 0);
+        a = { x: x + rnd(-.15, .15) * u, y: Math.max(2, g.y - u * (s.top || 1.6)) }; b = { x, y: g.y - u * rnd(0, .25) };
+      } else if (s.mode === 'radial') {
+        const c = at(inst, s.attach || 'targetCenter', s.off), ang = (j / n) * Math.PI * 2 + rnd(-.4, .4), L = u * rnd(s.len ? s.len * .6 : .5, s.len || .9);
+        a = c; b = { x: c.x + Math.cos(ang) * L, y: c.y + Math.sin(ang) * L * .7 };
+      } else { a = at(inst, s.from || 'casterFront', s.fromOff); b = at(inst, s.to || 'targetCenter', s.toOff); }
+      let bolts = [], last = -1e9;
+      const D = Math.hypot(b.x - a.x, b.y - a.y);
+      V.add(inst, { t0: s.at + j * (s.stagger || 0), dur: life, prio: PRIO[s.prio || 'flash'], draw(ctx, k, lt) {
+        if (lt - last > flick) { last = lt; bolts = []; boltPts(a.x, a.y, b.x, b.y, D * (s.disp || .16), s.depth || 5, bolts, s.branch == null ? .5 : s.branch, D * (s.brLen || .35)); }
+        const grow = s.grow ? ease(s.growEase || 'linear', lt / (s.grow * life)) : 1;
+        const al = (s.alpha || 1) * fadeInOut(k, .04, .45) * rnd(.65, 1);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = ctx.lineCap = 'round';
+        for (const pass of [[W * 5, col, .18], [W * 2.2, col, .55], [W * .8, core, .95]]) {
+          ctx.lineWidth = pass[0]; ctx.strokeStyle = pass[1]; ctx.globalAlpha = al * pass[2];
+          for (const bo of bolts) {
+            if (bo.from != null && bo.from > grow) continue;
+            const m = bo.from != null ? bo.pts.length : Math.max(2, Math.ceil(bo.pts.length * grow));
+            ctx.lineWidth = pass[0] * bo.w; ctx.beginPath(); ctx.moveTo(bo.pts[0][0], bo.pts[0][1]);
+            for (let i = 1; i < m; i++) ctx.lineTo(bo.pts[i][0], bo.pts[i][1]);
+            ctx.stroke();
+          }
+        }
+        if (s.endGlow !== false && inst.flags.glow) { const e = bolts[0] && bolts[0].pts[Math.max(1, Math.ceil(bolts[0].pts.length * grow)) - 1]; if (e) drawGlowDot(ctx, col, e[0], e[1], W * 9, al * .6); }
+        ctx.restore();
+      } });
+    }
+  });
 })();

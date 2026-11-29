@@ -1,5 +1,5 @@
 """Xử lý asset VFX của một nhân vật: PNG gốc (tools/vfx/src/<nhóm>) -> WebP runtime (vfx/<nhóm>).
-Nhóm hiện có: sword (Kiếm Tu), hoa (Hỏa Tu). Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
+Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
 
 Mỗi ảnh:
  1. Bỏ lớp "sương" alpha rất thấp (alpha 2..14 phủ cả ảnh, tạo khung vuông mờ khi vẽ chế độ lighter).
@@ -50,6 +50,21 @@ GROUPS = {
              'rock_spikes': (330, 8, 0, 80), 'dust_trail': (300, 8, 0, 78), 'magic_circle': (420, 8, 0, 78), 'glow': (220, 8, 0, 80)},
         GAMMA={},
         POINTS={'boulder': {'tail': (440, 130), 'tip': (40, 250)}, 'dust_trail': {'tail': (450, 120), 'tip': (40, 250)}}),
+    'loi': dict(  # khói tím là một phần hình; chỉ bỏ sương rất mờ
+        CFG={'orb': (280, 8, 0, 80), 'serpent': (420, 8, 0, 80), 'thunder_pillar': (340, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'explosion': (330, 8, 0, 80), 'shockwave': (320, 8, 0, 78), 'trail': (300, 8, 0, 80), 'glow': (220, 8, 0, 80)},
+        GAMMA={'trail': 1.4, 'serpent': 1.15}, HAZE=24,
+        POINTS={'orb': {'tail': (400, 110), 'tip': (145, 195)}, 'trail': {'tail': (445, 55), 'tip': (30, 322)}}),
+    'bang': dict(
+        CFG={'ice_spear': (300, 8, 0, 82), 'frost_wolf': (420, 8, 0, 80), 'ice_pillar': (340, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'shatter': (330, 8, 0, 80), 'frost_ring': (320, 8, 0, 78), 'frost_trail': (300, 8, 0, 80), 'ice_bloom': (320, 8, 0, 80)},
+        GAMMA={'frost_trail': 1.4, 'ice_spear': 1.2, 'frost_wolf': 1.15}, HAZE=30,
+        POINTS={'ice_spear': {'tail': (420, 60), 'tip': (25, 148)}, 'frost_trail': {'tail': (400, 60), 'tip': (35, 248)}}),
+    'phong': dict(  # atlas Phong có sương xanh nhạt phủ quanh: HAZE cao + bỏ pixel ít bão hoà alpha thấp
+        CFG={'wind_blade': (300, 10, 0, 80), 'wind_swirl': (320, 10, 0, 80), 'tornado': (360, 10, 0, 80), 'magic_circle': (420, 10, 0, 78),
+             'pressure_burst': (330, 10, 0, 80), 'wind_ring': (320, 10, 0, 78), 'wind_trail': (300, 10, 0, 80), 'wind_orb': (260, 10, 0, 80)},
+        GAMMA={'wind_trail': 1.3}, HAZE=36, DESAT=(.12, .18, 170),
+        POINTS={'wind_blade': {'tail': (400, 80), 'tip': (60, 220)}, 'wind_trail': {'tail': (450, 118), 'tip': (25, 218)}}),
 }
 CFG, GAMMA, POINTS = GROUPS[GROUP]['CFG'], GROUPS[GROUP]['GAMMA'], GROUPS[GROUP]['POINTS']
 HAZE = GROUPS[GROUP].get('HAZE', 14)
