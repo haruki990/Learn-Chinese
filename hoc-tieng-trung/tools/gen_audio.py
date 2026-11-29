@@ -1,12 +1,14 @@
 """Tạo file mp3 cho từng từ trong SEED của index.html (id s0, s1, ...).
 Chạy: python tools/gen_audio.py   (cần: pip install edge-tts, có internet)
-Bỏ qua file đã tồn tại, nên chạy lại an toàn."""
-import asyncio, pathlib, re
+Bỏ qua file đã tồn tại, nên chạy lại an toàn.
+Gói giọng khác:  python tools/gen_audio.py zh-CN-YunxiNeural audio-yunxi
+  rồi thêm 1 dòng vào VPACKS trong voice.js.  (Xem giọng: edge-tts --list-voices | findstr zh-)"""
+import asyncio, pathlib, re, sys
 import edge_tts
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = ROOT / "audio"
-VOICE = "zh-CN-XiaoxiaoNeural"
+VOICE = sys.argv[1] if len(sys.argv) > 1 else "zh-CN-XiaoxiaoNeural"
+OUT = ROOT / (sys.argv[2] if len(sys.argv) > 2 else "audio")
 
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 seed = re.search(r"const SEED = `(.*?)`;", html, re.S).group(1).strip().splitlines()
