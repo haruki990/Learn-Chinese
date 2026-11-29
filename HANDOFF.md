@@ -51,7 +51,7 @@ Thứ tự trong `index.html`: `audio-data.js` → `avatars-data.js` → `game-d
 - `render()` gọi `gLeave()` trước (rời trang khi đang đánh quái = kết thúc trận, nhận thưởng phần đã đánh), rồi `view.onclick = null`, rồi gọi hàm màn hình theo `tab`.
 - Giao diện: một `<div id="view">` được viết lại bằng `innerHTML`; sự kiện dùng `view.onclick` (event delegation) hoặc gán `.onclick` sau khi render.
 - Tab: `home` (Học), `review` (Ôn tập SRS), `practice` (Luyện tập), `hero` (Tu tiên), `fight` (Chiến đấu), `reward` (Thưởng), `words` (Từ vựng).
-- `vHero()` (trong rpg.js) là bộ định tuyến 3 tab con (Nhân vật / Trang bị / Tiên Phủ); phần "Nhân vật" gọi `vHeroChar()` ở index.html (thẻ nhân vật + Phường thị mỹ phẩm) rồi chèn thêm bảng chỉ số và nút.
+- `vHero()` (trong rpg.js) là bộ định tuyến 3 tab con (Nhân vật / Trang bị / Tiên Phủ); phần "Nhân vật" gọi `vHeroChar()` ở index.html (thẻ nhân vật + nút "Đến Tiên Phủ") rồi chèn thêm bảng chỉ số và nút. Tiên Phủ (`gStore()` ở rpg.js) là cửa hàng chung duy nhất: tab `shopCat` = `gear` (6 trang bị theo ngày) hoặc một mục trong `CATS` (nhân vật + quay vé, danh hiệu, khung, hào quang, linh thú chia nhóm Tứ Linh/Thần thú/thường, đan dược & phù), hàng vẽ bằng `shopListHTML()`/`shopClick()` ở index.html. Phường thị cũ dưới thẻ nhân vật đã gộp vào đây (2026-11-29).
 
 ## 5. Dữ liệu trong localStorage
 Khóa `zh_app_v1` = đối tượng trạng thái `S` (nhân vật đang chơi). Khóa `zh_app_slots` = `{slots:{id:{created,t,sum,data}}}` các nhân vật đã lưu (bản chụp JSON của `S`).
@@ -98,7 +98,7 @@ Các trường chính của `S`:
 
 **Nhân vật**
 - 22 nhân vật (môn phái) cắt từ sprite sheet, id: kiem, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc, khong, thoi, kimcuong, dan, khi, tran, thu, am, co, nho, hoa2. 5 nhân vật mặc định miễn phí (kiem, hoa, thuy, moc, dia); 17 nhân vật còn lại chỉ mở bằng gacha (xem mục 11, `features.js`).
-- Phường thị (mỹ phẩm): danh hiệu, khung, hào quang, linh thú, đan dược, Hộ Chuỗi Phù. 14 món khung/hào quang/linh thú có ảnh nền trong suốt ở `hoc-tieng-trung/items/<id>.webp` (trường `img`; khung có thêm `hole` = tỉ lệ đường kính lỗ giữa / chiều rộng ảnh). `bustImg()` phủ khung lên ảnh tròn và đặt hào quang xoay phía sau; `heroCard()` vẽ hào quang sau thẻ, huy hiệu khung ở góc trên trái, linh thú lơ lửng góc dưới phải. Món không có `img` vẫn dùng kiểu cũ (gradient/emoji). Khung, hào quang, linh thú có trường `st` (chỉ số cộng khi đang mang, áp trong `gStats()` ở rpg.js qua `GCOS_ST`): hp/atk/def/spd tính % (bảng `GPET_PCT`), crit/hit/luck/expb cộng thẳng. Chỉ số Vận (`luck`) của trang bị và mỹ phẩm giờ cộng vào may mắn rơi đồ cùng Phúc vận (`gLuck()`, 1 điểm = 1%); chữ hiển thị qua `petStTxt()`. Tiên Phủ: 6 món trang bị đổi mỗi ngày (seed theo ngày).
+- Mỹ phẩm (bán ở Tiên Phủ, trước gọi là Phường thị): danh hiệu, khung, hào quang, linh thú, đan dược, Hộ Chuỗi Phù. 14 món khung/hào quang/linh thú có ảnh nền trong suốt ở `hoc-tieng-trung/items/<id>.webp` (trường `img`; khung có thêm `hole` = tỉ lệ đường kính lỗ giữa / chiều rộng ảnh). `bustImg()` phủ khung lên ảnh tròn và đặt hào quang xoay phía sau; `heroCard()` vẽ hào quang sau thẻ, huy hiệu khung ở góc trên trái, linh thú lơ lửng góc dưới phải. Món không có `img` vẫn dùng kiểu cũ (gradient/emoji). Khung, hào quang, linh thú có trường `st` (chỉ số cộng khi đang mang, áp trong `gStats()` ở rpg.js qua `GCOS_ST`): hp/atk/def/spd tính % (bảng `GPET_PCT`), crit/hit/luck/expb cộng thẳng. Chỉ số Vận (`luck`) của trang bị và mỹ phẩm giờ cộng vào may mắn rơi đồ cùng Phúc vận (`gLuck()`, 1 điểm = 1%); chữ hiển thị qua `petStTxt()`. Tiên Phủ: 6 món trang bị đổi mỗi ngày (seed theo ngày).
 - **Tạo nhân vật mới** (`vNewChar`): tùy chọn lưu nhân vật cũ, giữ/xóa tiến độ học, bắt đầu từ đầu hoặc **bài test xếp trình độ** (HSK1→HSK5, mỗi cấp 10 câu, ≥8 đúng thì làm tiếp; trượt cho tầng khởi điểm 1–5).
 - **Lưu nhiều nhân vật** (`slotSave/slotLoad/vSlots`): mỗi nhân vật là bản chụp đầy đủ `S`; chuyển nhân vật = tự lưu cái cũ, ghi `S` mới vào `zh_app_v1`, `location.reload()`.
 - Sao lưu: nút Xuất/Nhập ở tab Từ vựng (JSON kèm cả danh sách nhân vật đã lưu).
@@ -139,7 +139,7 @@ Các trường chính của `S`:
 - Không chạy với `file://`. Domain dùng được phải có trong Firebase Authentication → Authorized domains (localhost, 127.0.0.1, haruki990.github.io).
 
 ## 13. Vật phẩm hỗ trợ đánh boss (2026-11-26, cuối `features.js`)
-Mua ở Tu tiên → Phường thị → Đan dược & Phù, lưu ở `S.bitems{id:số lượng}` (lên mây cùng save). Dùng bằng thanh nút dưới câu hỏi trong trận quái tuần và phòng boss online, mỗi loại tối đa `BI_MAX = 2` lần/trận:
+Mua ở Tu tiên → Tiên Phủ → Đan dược & Phù, lưu ở `S.bitems{id:số lượng}` (lên mây cùng save). Dùng bằng thanh nút dưới câu hỏi trong trận quái tuần và phòng boss online, mỗi loại tối đa `BI_MAX = 2` lần/trận:
 Thiên Nhãn Phù 💎60 (sáng đáp án đúng), Phá Vọng Phù 💎30 (xóa 2 đáp án sai), Định Thời Phù 💎40 (dừng đồng hồ tới khi trả lời; không dùng trong phòng online), Hồi Xuân Đan 💎50 (+40% HP), Kim Chung Tráo 💎45 (lần sai kế tiếp không mất HP, giữ liên kích), Bạo Kích Đan 💎50 (đòn đúng kế tiếp chắc trúng ×2). Bảng `BITEMS`; hiệu ứng qua bọc `gNextQ/gAnswer/gHit`, `fxOnWrong` (B.iguard) và `cpHit` (B.ipow).
 
 ## 14. Phẩm cấp đồ và bảng sát thương phòng boss (2026-11-26)

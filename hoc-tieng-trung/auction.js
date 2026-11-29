@@ -98,7 +98,7 @@ function aucLotHTML(l, big) {
   }
   const img = l.k === 'cores' ? '' : l.k === 'ticket' ? '' : `items/${Object.keys(l.b)[0]}.webp`;
   const ico = l.k === 'cores' ? '🔮' : l.k === 'ticket' ? '🎟️' : '';
-  const desc = l.k === 'cores' ? 'Dùng để cường hóa trang bị' : l.k === 'ticket' ? 'Quay nhân vật ở Phường thị → Nhân vật' : 'Vật phẩm hỗ trợ khi đánh boss';
+  const desc = l.k === 'cores' ? 'Dùng để cường hóa trang bị' : l.k === 'ticket' ? 'Quay nhân vật ở Tiên Phủ → Nhân vật' : 'Vật phẩm hỗ trợ khi đánh boss';
   return `<div class="item" style="align-items:center;margin:0;border-color:#9b6bd6">${img ? `<img src="${img}" alt="" style="width:${big ? 64 : 46}px;height:${big ? 64 : 46}px;object-fit:contain">` : `<span style="font-size:${big ? 46 : 32}px;width:${big ? 64 : 46}px;text-align:center">${ico}</span>`}
     <div class="nm"><b style="color:#9b6bd6">✨ ${esc(aucLotName(l))}</b><small>Vật phẩm đặc biệt · ${desc}</small></div></div>`;
 }

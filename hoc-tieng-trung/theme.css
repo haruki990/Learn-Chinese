@@ -96,3 +96,7 @@ td,th{border-bottom-color:var(--goldl)}
 /* điện thoại dọc: dịch nền sang phía núi thác cho thấy tiên cảnh, lụa mỏng hơn */
 @media(max-width:699px){body::before{background-position:20% 0}:root{--veil:rgba(242,234,216,.74)}}
 @media(max-width:699px) and (prefers-color-scheme:dark){:root{--veil:rgba(16,15,23,.5)}}
+
+/* Tiên Phủ: tab danh mục + tiêu đề nhóm linh thú */
+.shop-tabs{flex-wrap:wrap}
+.shop-grp{text-align:left;font-weight:700;margin:12px 2px 4px;color:var(--cin,var(--ac));border-bottom:1px solid var(--goldl,var(--bd));padding-bottom:3px}
