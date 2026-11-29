@@ -29,18 +29,40 @@
   const langNote = l => /HK|yue/i.test(l) ? 'tiếng Quảng' : /TW|Hant/i.test(l) ? 'Đài Loan' : /CN|Hans|cmn/i.test(l) ? 'Phổ thông' : l;
 
   let au = null;
-  function stopAll() { if (au) { au.pause(); au = null; } if (hasTTS) speechSynthesis.cancel(); }
+  function stopAll() { if (au) { au.pause(); au = null; } if (hasTTS && (speechSynthesis.speaking || speechSynthesis.pending)) { ttsSeq++; speechSynthesis.cancel(); } }
 
-  function ttsSay(t) {
+  // Chrome/Edge hay "nuốt" câu đọc khi gọi speak() ngay sau cancel(), hoặc kẹt ở trạng thái tạm dừng,
+  // và giọng Online (Natural) của Edge cần mạng tới máy chủ Microsoft. Nên: chờ một nhịp sau cancel,
+  // resume(), giữ tham chiếu utterance, và nếu không bắt đầu đọc được thì thử lại / chuyển sang giọng trên máy.
+  let ttsU = null, ttsSeq = 0, ttsWarned = false;
+  function ttsSay(t, _try) {
     if (!hasTTS || !t) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(t);
-    const v = pickVoice();
-    u.lang = v ? v.lang : 'zh-CN';
-    if (v) u.voice = v;
-    u.rate = Math.max(0.3, Math.min(2, 0.85 * V.rate));
-    u.volume = V.vol;
-    speechSynthesis.speak(u);
+    const seq = ++ttsSeq, tryN = _try || 0;
+    const busy = speechSynthesis.speaking || speechSynthesis.pending;
+    if (busy) speechSynthesis.cancel();
+    const go = () => {
+      if (seq !== ttsSeq) return;
+      const vs = zhVoices();
+      let v = pickVoice();
+      if (tryN >= 2) v = vs.find(x => x.localService && /zh[-_]CN|zh-Hans|cmn/i.test(x.lang)) || vs.find(x => x.localService) || v;
+      const u = ttsU = new SpeechSynthesisUtterance(t);
+      u.lang = v ? v.lang : 'zh-CN';
+      if (v) u.voice = v;
+      u.rate = Math.max(0.3, Math.min(2, 0.85 * V.rate));
+      u.volume = V.vol;
+      let started = false;
+      u.onstart = () => { started = true; };
+      u.onerror = e => { console.warn('TTS lỗi:', e.error, v && v.name); if (!started && e.error !== 'interrupted' && e.error !== 'canceled') retry(); };
+      const retry = () => {
+        if (seq !== ttsSeq || started) return;
+        if (tryN < 2) { ttsSay(t, tryN + 1); return; }
+        if (!ttsWarned && typeof toast === 'function') { ttsWarned = true; toast('Giọng trình duyệt không phát được. Giọng "Online" cần mạng; hãy thử chọn giọng khác hoặc dùng giọng thu sẵn.'); }
+      };
+      speechSynthesis.resume();
+      speechSynthesis.speak(u);
+      setTimeout(() => { if (!started && seq === ttsSeq && !speechSynthesis.speaking) retry(); }, v && !v.localService ? 2500 : 1200);
+    };
+    busy || tryN ? setTimeout(go, 120) : go();
   }
   function packSay(pack, w) {
     const src = (pack.dir === 'audio' && window.AUDIO && window.AUDIO[w.id]) || (pack.dir + '/' + w.id + '.mp3');
