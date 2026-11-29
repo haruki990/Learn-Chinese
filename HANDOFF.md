@@ -160,11 +160,13 @@ Thiên Nhãn Phù 💎60 (sáng đáp án đúng), Phá Vọng Phù 💎30 (xóa
 - Phòng boss tông môn = phòng online sẵn có với mã `tm_<mã>` (bọc `cpLobby`/`cpEnd`). Sau trận: cống hiến `m.uid.cg += sát thương`, `exp += sát thương/10 (+50 nếu thắng)`, thưởng 💎 = `lsGain(5 × cấp tông môn)` (cấp = 1+⌊√(exp/400)⌋, tối đa 10).
 - Rules Firestore cần thêm khối `match /sects/{sid}` (xem tin nhắn trong project thread "Thêm tông môn để chat và đánh boss").
 
-## Đấu giá tông môn (2026-11-29, `auction.js`, nạp bằng `<script defer>` để chạy sau `sect.js`)
-- Mỗi **Thứ Tư 15:00 giờ UTC+7** (tính cố định theo UTC+7, không theo múi giờ máy) mở 1 phiên trong mỗi tông môn. Phòng chờ mở trước 30 phút; ai vào phòng trước giờ bắt đầu được ghi danh (`roster`), sau giờ bắt đầu phòng khóa. Kết quả phiên còn xem được 20 giờ, sau đó chuyển sang Thứ Tư tuần sau.
-- 8 món, xen kẽ: đồ Cực/Tuyệt Phẩm phẩm T, T, T+1, T+1 và món cuối T+2 Tuyệt Phẩm "(Trấn Phái)" chỉ số ×1.15 (T = phẩm theo cảnh giới cao nhất trong tông môn), với 3 vật phẩm đặc biệt: Yêu Đan (8 + 2×cấp tông môn), Túi phù chiến (3 loại phù, mỗi loại 2 + ⌊cấp/5⌋), Vé quay nhân vật (1 + ⌊cấp/4⌋).
-- Giá khởi điểm đồ = 50% giá Tiên Phủ cùng loại (×1.5 với món cuối); bước giá = 10% giá khởi điểm (≥ 5 💎). Mỗi món 60 giây, ra giá khi còn < 15 giây thì đồng hồ về 15 giây, nghỉ 6 giây giữa 2 món. Mọi số trong `AUC_CFG`.
-- Không có máy chủ: client nào trong phòng thấy hết giờ trước thì chốt món bằng transaction (`aucBegin`/`aucClose`), chốt xong cộng `exp` tông môn (1 per 20 💎) và gửi tin hệ thống vào chat.
-- Linh thạch: ra giá thì trừ ngay và ghi `S.aucHold["mã|tuần|món"]`; mỗi lần thấy dữ liệu phiên, `aucSettle` hoàn tiền món bị trả cao hơn và trao món đã thắng (`S.aucGot` chống nhận 2 lần). Lúc đăng nhập `aucSettleAll` đối soát các phiên cũ còn giữ tiền.
-- Firestore `sects/{mã}/auction/{yyyy-mm-dd}`; cần thêm khối `match /auction/{wk}` bên trong `match /sects/{sid}` của Rules (bản đầy đủ: project files `dau-gia-tong-mon/firestore-rules.txt`). Rules chặn ghi danh sau giờ bắt đầu theo giờ máy chủ.
-- Thử nghiệm: đã chạy với Firebase Emulator (auth + firestore + rules), ghi đè `aucSlot` và rút `AUC_CFG.lotSec` để phiên diễn ra ngay.
+## Đấu giá toàn server (2026-11-29, `auction.js`, nạp bằng `<script defer>` để chạy sau `sect.js`)
+- Lối vào: tab 🧙 Tu tiên → nút **🔨 Đấu giá** (chấm 🔴 khi phòng chờ đang mở; trang Nhân vật cũng hiện nhắc). Không thuộc tông môn: ai đăng nhập cũng vào được.
+- Mỗi **Thứ Tư 15:00 giờ UTC+7** (tính cố định theo UTC+7, không theo múi giờ máy) mở 1 phiên chung. Phòng chờ mở trước 30 phút; ai vào phòng trước giờ bắt đầu được ghi danh (`roster`), sau giờ bắt đầu phòng khóa. Kết quả còn xem được 20 giờ, rồi chuyển sang Thứ Tư tuần sau.
+- 8 món, tạo lúc bắt đầu theo cảnh giới những người đã ghi danh (thấp → trung bình → cao): đồ Cực/Tuyệt Phẩm và món cuối "(Trấn Phái)" Tuyệt Phẩm chỉ số ×1.15, xen 3 vật phẩm đặc biệt: Yêu Đan, Túi phù chiến, Vé quay nhân vật (số lượng tăng theo số người ghi danh).
+- Giá khởi điểm đồ = 50% giá Tiên Phủ cùng loại (×1.5 món cuối); bước giá = 10% (≥ 5 💎). Mỗi món 60 giây, ra giá khi còn < 15 giây thì đồng hồ về 15 giây, nghỉ 6 giây giữa 2 món. Mọi số trong `AUC_CFG`.
+- Không có máy chủ: client nào trong phòng thấy hết giờ trước thì chốt món bằng transaction (`aucBegin`/`aucClose`).
+- Linh thạch: ra giá thì trừ ngay và ghi `S.aucHold["tuần|món"]`; `aucSettle` hoàn tiền khi bị trả cao hơn, trao món khi thắng (`S.aucGot` chống nhận 2 lần). Lúc đăng nhập `aucSettleAll` đối soát phiên cũ.
+- Firestore `auction/{yyyy-mm-dd}`; Rules cần khối `match /auction/{wk}` (bản đầy đủ: project files `dau-gia-tong-mon/firestore-rules-v2.txt`). Rules chặn ghi danh sau giờ bắt đầu theo giờ máy chủ.
+- Tông môn cũng chuyển sang tab Tu tiên (nút 🏯 Tông môn; tóm tắt tông môn ở cuối trang Nhân vật). Thêm trang con khác vào Tu tiên qua `TU_SUBS` trong `sect.js`, không cần sửa `rpg.js`.
+- Thử nghiệm: Firebase Emulator (auth + firestore + rules) + Playwright, ghi đè `aucSlot` và rút `AUC_CFG.lotSec`.

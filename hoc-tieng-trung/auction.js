@@ -1,14 +1,16 @@
 // ============================================================
-//  ĐẤU GIÁ TÔNG MÔN: mỗi Thứ Tư 15:00 (giờ Việt Nam / Bangkok, UTC+7) mở một phiên đấu giá trong tông môn.
-//  - Phòng chờ mở trước AUC_CFG.lobbyMin phút. Ai vào phòng trước giờ bắt đầu thì được ghi danh.
+//  ĐẤU GIÁ (toàn server): mỗi Thứ Tư 15:00 (giờ Việt Nam / Bangkok, UTC+7) mở một phiên đấu giá chung cho mọi người chơi.
+//  Lối vào: tab 🧙 Tu tiên → nút "🔨 Đấu giá" (cạnh Nhân vật · Trang bị · Tiên Phủ · Tông môn).
+//  - Phòng chờ mở trước AUC_CFG.lobbyMin phút. Ai đăng nhập và vào phòng trước giờ bắt đầu thì được ghi danh.
 //  - Đúng giờ bắt đầu phòng KHÓA: người chưa ghi danh không vào được nữa (luật Firestore cũng chặn ghi danh muộn).
 //  - Các món lần lượt lên sàn, mỗi món AUC_CFG.lotSec giây. Có người ra giá ở giây cuối thì gia hạn thêm (chống "cướp giây cuối").
 //  - Ra giá = linh thạch bị giữ lại ngay. Bị người khác trả cao hơn thì tự hoàn lại. Thắng thì nhận đồ, linh thạch không hoàn.
-//  Nạp SAU sect.js (dùng TM, tmCol, tmPage, tmDrawHead, tmSummary, tmSys, tmErr, tmLv, cpMe...). index.html nạp file này bằng "defer".
-//  Firestore: sects/{mã}/auction/{yyyy-mm-dd của Thứ Tư}:
-//    { wk, start, sid, lv, ri, lots:[lot], roster:{ uid:{name,char,ri,at} }, cur, lotStart, lotEnd, bid:{uid,name,amt,ts}|null, nb, res:[{uid,name,amt}|null], done }
+//  - Danh sách món được tạo lúc bắt đầu, phẩm đồ theo cảnh giới của những người đã ghi danh.
+//  Nạp SAU sect.js (dùng TU_SUBS, tmBack, tmStop, tmErr, tmCan, cpMe...). index.html nạp file này bằng "defer".
+//  Firestore: auction/{yyyy-mm-dd của Thứ Tư}:
+//    { wk, start, lots:[lot], roster:{ uid:{name,char,ri,at} }, cur, lotStart, lotEnd, bid:{uid,name,amt,ts}|null, nb, res:[{uid,name,amt}|null], done }
 //    lot: { k:'gear', it, base, step } | { k:'cores', n, ... } | { k:'ticket', n, ... } | { k:'bi', b:{id:n}, ... }
-//  Linh thạch đang giữ lưu trong S.aucHold["mã|tuần|số món"] = { amt, p? }. S.aucGot = các món đã nhận (chống nhận 2 lần).
+//  Linh thạch đang giữ lưu trong S.aucHold["tuần|số món"] = { amt, p? }. S.aucGot = các món đã nhận (chống nhận 2 lần).
 //  Mọi tên toàn cục ở đây dùng tiền tố auc/AUC.
 // ============================================================
 const AUC_CFG = {
@@ -19,16 +21,15 @@ const AUC_CFG = {
   gapSec: 6,               // nghỉ giữa 2 món (hiện người thắng món trước)
   startPct: .5,            // giá khởi điểm đồ = 50% giá cùng loại ở Tiên Phủ
   stepPct: .1, minStep: 5, // bước giá = 10% giá khởi điểm, tối thiểu 5 💎
-  expPer: 20,              // mỗi 20 💎 tiêu ở phiên đấu giá: +1 kinh nghiệm tông môn
   showH: 20                // sau giờ bắt đầu vẫn xem kết quả phiên này trong 20 giờ, rồi chuyển sang tuần sau
 };
-const AUC = { sid: '', wk: '', ref: null, doc: null, un: null, tick: 0, act: 0, busy: false, last: '' };
+const AUC = { wk: '', ref: null, doc: null, un: null, tick: 0, act: 0, busy: false, last: '' };
 const aucNow = () => Date.now() + (window.AUC_OFS || 0); // AUC_OFS chỉ dùng khi thử nghiệm
 const aucR5 = x => Math.max(5, Math.round(x / 5) * 5);
 const aucHold = () => { if (!S.aucHold || typeof S.aucHold !== 'object') S.aucHold = {}; return S.aucHold; };
 const aucGot = () => { if (!Array.isArray(S.aucGot)) S.aucGot = []; return S.aucGot; };
-const aucKey = (sid, wk, i) => sid + '|' + wk + '|' + i;
-const aucCol = sid => tmCol().doc(sid).collection('auction');
+const aucKey = (wk, i) => wk + '|' + i;
+const aucCol = () => CL.db.collection('auction');
 const aucFmtLeft = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return d ? `${d} ngày ${h} giờ` : h ? `${h} giờ ${m} phút` : m ? `${m}:${String(x).padStart(2, '0')}` : x + ' giây'; };
 // giờ hiển thị theo UTC+7 (không phụ thuộc múi giờ của máy)
 const aucFmtWhen = ms => { const t = new Date(ms + AUC_CFG.tz * 3600e3); return `${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][t.getUTCDay()]} ${String(t.getUTCDate()).padStart(2, '0')}/${String(t.getUTCMonth() + 1).padStart(2, '0')} lúc ${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`; };
@@ -62,21 +63,25 @@ function aucGear(r, tier, q, finale) {
   const base = aucR5(45 * GT[it.tier - 1].m * GQ[q - 1].m ** 2 * AUC_CFG.startPct * (finale ? 1.5 : 1));
   return { k: 'gear', it, base, finale: !!finale };
 }
-// 8 món: đồ chỉ số cao xen kẽ vật phẩm đặc biệt, món cuối là "Trấn Phái Chí Bảo". Phẩm đồ theo cảnh giới cao nhất trong tông môn.
-function aucMakeLots(seed, ri, lv) {
-  const r = gRng(seed), T = gTierForRealm(Math.max(0, Math.min(8, ri || 0))), L = LSM[Math.min(8, ri || 0)];
+// 8 món: đồ chỉ số cao xen kẽ vật phẩm đặc biệt, món cuối là "Trấn Phái Chí Bảo".
+// ris = cảnh giới của những người đã ghi danh: đồ lần lượt theo cảnh giới thấp → trung bình → cao trong phòng, để ai cũng có món dùng được.
+// lv (1..10) tăng theo số người ghi danh, quyết định số lượng vật phẩm đặc biệt.
+function aucMakeLots(seed, ris) {
+  ris = (ris && ris.length ? ris : [0]).map(x => Math.max(0, Math.min(8, x || 0))).sort((a, b) => a - b);
+  const Q = f => ris[Math.min(ris.length - 1, Math.floor(f * ris.length))], TT = f => gTierForRealm(Q(f));
+  const r = gRng(seed), lv = Math.min(10, 1 + Math.floor(ris.length / 2)), L = LSM[Q(.5)];
   const bi = {}; shuffle(AUC_BI.slice()).slice(0, 3).forEach(id => { bi[id] = 2 + Math.floor(lv / 5); });
   const biCost = Object.entries(bi).reduce((a, [id, n]) => a + ((BITEMS.find(b => b.id === id) || {}).price || 40) * n, 0);
   const nC = 8 + 2 * lv, nT = 1 + Math.floor(lv / 4);
   const lots = [
-    aucGear(r, T, 4),
+    aucGear(r, TT(0), 4),
     { k: 'cores', n: nC, base: aucR5(nC * 5 * L) },
-    aucGear(r, T, 5),
+    aucGear(r, TT(.5), 5),
     { k: 'bi', b: bi, base: aucR5(biCost * .5) },
-    aucGear(r, T + 1, 4),
+    aucGear(r, TT(.75) + 1, 4),
     { k: 'ticket', n: nT, base: aucR5(nT * FX_CFG.ticket * .5) },
-    aucGear(r, T + 1, 5),
-    aucGear(r, T + 2, 5, true)
+    aucGear(r, TT(1), 5),
+    aucGear(r, TT(1) + 1, 5, true)
   ];
   lots.forEach(l => { l.step = Math.max(AUC_CFG.minStep, aucR5(l.base * AUC_CFG.stepPct)); });
   return lots;
@@ -112,9 +117,9 @@ function aucGrant(l) {
 
 // ---------- đối soát linh thạch đang giữ ----------
 // Gọi mỗi khi thấy dữ liệu phiên mới: món đã bị trả cao hơn thì hoàn tiền, món đã thắng thì trao đồ.
-function aucSettle(sid, wk, d) {
+function aucSettle(wk, d) {
   if (!CL.user) return;
-  const uid = CL.user.uid, H = aucHold(), pre = sid + '|' + wk + '|', msgs = [];
+  const uid = CL.user.uid, H = aucHold(), pre = wk + '|', msgs = [];
   let ch = false;
   Object.keys(H).filter(k => k.startsWith(pre)).forEach(k => {
     const h = H[k], i = +k.slice(pre.length); if (h.p && Date.now() - h.p < 30000) return; // đang gửi giá, chờ kết quả
@@ -134,54 +139,46 @@ function aucSettle(sid, wk, d) {
 async function aucSettleAll() {
   if (!tmCan()) return;
   const groups = {};
-  Object.keys(aucHold()).forEach(k => { const [sid, wk] = k.split('|'); groups[sid + '|' + wk] = [sid, wk]; });
-  for (const [sid, wk] of Object.values(groups)) {
-    if (AUC.sid === sid && AUC.wk === wk && AUC.doc) continue;
-    try { const sn = await aucCol(sid).doc(wk).get(); aucSettle(sid, wk, sn.exists ? sn.data() : null); }
-    catch (e) { if (/permission/i.test(e.message || '')) aucSettle(sid, wk, null); } // không còn ở tông môn đó: hoàn tiền
+  Object.keys(aucHold()).forEach(k => { groups[k.slice(0, k.lastIndexOf('|'))] = 1; });
+  for (const wk of Object.keys(groups)) {
+    if (AUC.wk === wk && AUC.doc) continue;
+    if (wk.includes('|')) { aucSettle(wk, null); continue; } // dữ liệu bản đấu giá tông môn cũ: hoàn tiền
+    try { const sn = await aucCol().doc(wk).get(); aucSettle(wk, sn.exists ? sn.data() : null); } catch (e) { }
   }
 }
 
 // ---------- thao tác Firestore ----------
-async function aucEnsure(sid, slot) { // tạo phiên + ghi danh (chỉ trong giờ phòng chờ)
-  const ref = aucCol(sid).doc(slot.wk), uid = CL.user.uid, m = cpMe();
-  const me = { name: m.name, char: m.char, ri: m.ri, at: Date.now() };
-  const sd = TM.doc || TM.mine || {}, mem = Object.entries(sd.m || {}).filter(([k]) => (sd.mids || []).includes(k)).map(([, v]) => v);
-  const ri = Math.max(m.ri || 0, ...mem.map(v => v.ri || 0)), lv = tmLv(sd.exp);
+async function aucEnsure(slot) { // tạo phiên + ghi danh (chỉ trong giờ phòng chờ)
+  const ref = aucCol().doc(slot.wk), uid = CL.user.uid, m = cpMe();
+  const me = { name: m.name, char: m.char, ri: m.ri || 0, at: Date.now() };
   await CL.db.runTransaction(async tx => {
     const sn = await tx.get(ref);
     if (aucNow() >= slot.start) return; // đã khóa
-    if (!sn.exists) {
-      tx.set(ref, { wk: slot.wk, start: slot.start, sid, lv, ri, lots: aucMakeLots(sid + '|' + slot.wk, ri, lv), roster: { [uid]: me }, cur: -1, lotStart: 0, lotEnd: 0, bid: null, nb: 0, res: [], done: false });
-    } else if (!(sn.data().roster || {})[uid]) tx.update(ref, { ['roster.' + uid]: me });
+    if (!sn.exists) tx.set(ref, { wk: slot.wk, start: slot.start, lots: [], roster: { [uid]: me }, cur: -1, lotStart: 0, lotEnd: 0, bid: null, nb: 0, res: [], done: false });
+    else if (!(sn.data().roster || {})[uid]) tx.update(ref, { ['roster.' + uid]: me });
   });
 }
-async function aucBegin() { // tới giờ: mở món đầu tiên (ai trong phòng thấy trước thì làm)
-  let ok = false;
+async function aucBegin() { // tới giờ: tạo danh sách món theo người đã ghi danh, mở món đầu tiên (ai trong phòng thấy trước thì làm)
   await CL.db.runTransaction(async tx => {
-    const d = (await tx.get(AUC.ref)).data(); ok = false;
+    const d = (await tx.get(AUC.ref)).data();
     if (!d || d.done || d.cur !== -1 || aucNow() < d.start) return;
-    const now = aucNow(); ok = true;
-    tx.update(AUC.ref, { cur: 0, lotStart: now, lotEnd: now + AUC_CFG.lotSec * 1000, bid: null, nb: 0 });
+    const now = aucNow(), lots = aucMakeLots(d.wk, Object.values(d.roster || {}).map(p => p.ri || 0));
+    tx.update(AUC.ref, { lots, cur: 0, lotStart: now, lotEnd: now + AUC_CFG.lotSec * 1000, bid: null, nb: 0 });
   });
-  if (ok) tmSys(AUC.sid, `🔨 Phiên đấu giá tông môn bắt đầu với ${Object.keys(AUC.doc.roster || {}).length} người tham gia, phòng đã khóa!`).catch(() => {});
 }
 async function aucClose(i) { // hết giờ món i: chốt người thắng, chuyển món kế tiếp
-  let sold = null;
   await CL.db.runTransaction(async tx => {
-    const d = (await tx.get(AUC.ref)).data(); sold = null;
+    const d = (await tx.get(AUC.ref)).data();
     if (!d || d.done || d.cur !== i || aucNow() < d.lotEnd) return;
     const now = aucNow(), res = (d.res || []).slice(); while (res.length < i) res.push(null);
     res[i] = d.bid ? { uid: d.bid.uid, name: d.bid.name, amt: d.bid.amt } : null;
     const last = i + 1 >= (d.lots || []).length;
     tx.update(AUC.ref, last ? { res, cur: i + 1, bid: null, done: true }
       : { res, cur: i + 1, bid: null, nb: 0, lotStart: now + AUC_CFG.gapSec * 1000, lotEnd: now + (AUC_CFG.gapSec + AUC_CFG.lotSec) * 1000 });
-    if (d.bid) { sold = { name: d.bid.name, amt: d.bid.amt, lot: d.lots[i] }; tx.update(tmCol().doc(AUC.sid), { exp: firebase.firestore.FieldValue.increment(Math.floor(d.bid.amt / AUC_CFG.expPer)) }); }
   });
-  if (sold) tmSys(AUC.sid, `🔨 ${sold.name} đấu giá thành công ${aucLotName(sold.lot)} với ${sold.amt} 💎`).catch(() => {});
 }
 async function aucBid(i, amt) {
-  const uid = CL.user.uid, H = aucHold(), k = aucKey(AUC.sid, AUC.wk, i);
+  const uid = CL.user.uid, H = aucHold(), k = aucKey(AUC.wk, i);
   if (H[k]) return toast('Bạn đang giữ giá cao nhất món này rồi.');
   if (S.ls < amt) return toast('Không đủ linh thạch 💎');
   S.ls -= amt; H[k] = { amt, p: Date.now() }; save(); header(); // giữ linh thạch trước, lỗi thì hoàn
@@ -208,26 +205,30 @@ async function aucBid(i, amt) {
 }
 
 // ---------- giao diện ----------
-function aucStop() { if (AUC.un) AUC.un(); clearInterval(AUC.tick); AUC.un = null; AUC.tick = 0; AUC.doc = null; AUC.ref = null; AUC.sid = AUC.wk = ''; }
+function aucStop() { if (AUC.un) AUC.un(); clearInterval(AUC.tick); AUC.un = null; AUC.tick = 0; AUC.doc = null; AUC.ref = null; AUC.wk = ''; }
 const auc_tmStop = tmStop;
 tmStop = function () { aucStop(); auc_tmStop(); };
 
-async function aucPage(sid) {
+async function aucPage() {
+  if (tab !== 'hero' || gSub !== 'auc') { gSub = 'auc'; return go('hero'); }
   tmStop(); cpStop();
-  if (!tmCan()) { toast('Hãy đăng nhập tài khoản trước.'); return cloudPanel(); }
-  const slot = aucSlot(), uid = CL.user.uid;
-  if (!TM.mine || TM.mine.id !== sid) await tmMine(true).catch(() => {});
+  const slot = aucSlot();
+  const err = t => { view.innerHTML = `<div class="card"><p class="bad-t">${t}</p><div class="row"><button id="auc-bk">← Về Tu tiên</button></div></div>`; $('#auc-bk').onclick = tmBack; };
+  if (typeof CL === 'undefined' || !CL.ok) return err('Đấu giá cần mở game qua start.bat hoặc link web và có Internet.');
+  if (!CL.user) { err('Hãy đăng nhập tài khoản (nút ☁️) để vào phòng đấu giá.'); return cloudPanel(); }
   view.innerHTML = '<div class="card">Đang vào phòng đấu giá…</div>';
   if (aucPhase(slot, null) === 'lobby') {
-    try { await aucEnsure(sid, slot); } catch (e) { view.innerHTML = `<div class="card"><p class="bad-t">${esc(tmErr(e))}</p><div class="row"><button id="auc-bk">← Tông môn</button></div></div>`; $('#auc-bk').onclick = () => tmPage(sid); return; }
+    try { await aucEnsure(slot); } catch (e) { return err(esc(tmErr(e))); }
   }
-  AUC.sid = sid; AUC.wk = slot.wk; AUC.slot = slot; AUC.ref = aucCol(sid).doc(slot.wk); AUC.got = false; AUC.ens = false;
+  if (tab !== 'hero' || gSub !== 'auc') return; // đã chuyển trang trong lúc chờ
+  AUC.wk = slot.wk; AUC.slot = slot; AUC.ref = aucCol().doc(slot.wk); AUC.got = false; AUC.ens = false;
+  const wk = slot.wk;
   AUC.un = AUC.ref.onSnapshot(sn => {
-    if (AUC.sid !== sid) return;
+    if (AUC.wk !== wk) return;
     AUC.doc = sn.exists ? sn.data() : null; AUC.got = true;
-    aucSettle(sid, slot.wk, AUC.doc); aucDraw();
-  }, e => { view.innerHTML = `<div class="card"><p class="bad-t">${esc(tmErr(e))}</p><p class="mut">Nếu báo thiếu quyền: cần thêm quy tắc "auction" trong Firebase Rules (xem HANDOFF.md).</p><div class="row"><button id="auc-bk">← Tông môn</button></div></div>`; $('#auc-bk').onclick = () => tmPage(sid); });
-  AUC.tick = setInterval(() => { if (AUC.sid === sid) aucTick(); }, 500);
+    aucSettle(wk, AUC.doc); aucDraw();
+  }, e => err(esc(tmErr(e)) + '<br><span class="mut">Nếu báo thiếu quyền: cần thêm quy tắc "auction" trong Firebase Rules (xem HANDOFF.md).</span>'));
+  AUC.tick = setInterval(() => { if (AUC.wk === wk) aucTick(); }, 500);
 }
 function aucTick() {
   const d = AUC.doc, now = aucNow(); if (!AUC.got) return;
@@ -259,10 +260,10 @@ function aucDraw() {
   const d = AUC.doc, slot = AUC.slot, now = aucNow(), uid = CL.user && CL.user.uid; if (!slot || !AUC.got) return;
   const ph = aucPhase(slot, d, now), inR = !!(d && (d.roster || {})[uid]);
   AUC.ph = ph; AUC.last = d ? d.cur + ':' + (now < d.lotStart) : '';
-  const rules = `<p class="mut" style="font-size:13px;margin:6px 0">Mỗi <b>Thứ Tư 15:00</b> (giờ Việt Nam) mở phiên đấu giá tông môn, phòng chờ mở trước ${AUC_CFG.lobbyMin} phút. Chỉ ai <b>vào phòng trước giờ bắt đầu</b> mới được tham gia, sau đó phòng khóa. Mỗi món ${AUC_CFG.lotSec} giây, có người ra giá khi còn dưới ${AUC_CFG.snipeSec} giây thì đồng hồ quay về ${AUC_CFG.snipeSec} giây. Ra giá thì linh thạch được giữ lại, bị trả cao hơn sẽ tự hoàn. Mỗi ${AUC_CFG.expPer} 💎 chi ra cộng 1 kinh nghiệm tông môn.</p>`;
-  const head = `<div class="card" style="text-align:left"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;flex:1">🔨 Đấu giá tông môn</h3><span class="chip">💎 ${S.ls}</span></div>
+  const rules = `<p class="mut" style="font-size:13px;margin:6px 0">Mỗi <b>Thứ Tư 15:00</b> (giờ Việt Nam) mở phiên đấu giá chung cho cả server, phòng chờ mở trước ${AUC_CFG.lobbyMin} phút. Chỉ ai <b>vào phòng trước giờ bắt đầu</b> mới được tham gia, sau đó phòng khóa. Mỗi món ${AUC_CFG.lotSec} giây, có người ra giá khi còn dưới ${AUC_CFG.snipeSec} giây thì đồng hồ quay về ${AUC_CFG.snipeSec} giây. Ra giá thì linh thạch được giữ lại, bị trả cao hơn sẽ tự hoàn.</p>`;
+  const head = `<div class="card" style="text-align:left"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;flex:1">🔨 Đấu giá</h3><span class="chip">💎 ${S.ls}</span></div>
     <div class="mut">Phiên ${aucFmtWhen(slot.start)} · <b id="auc-t">${aucTimerTxt(d, now)}</b></div>${rules}</div>`;
-  const back = `<div class="row"><button id="auc-bk">← Về tông môn</button></div>`;
+  const back = `<div class="row"><button id="auc-bk">← Về Tu tiên</button></div>`;
   const roster = d ? Object.values(d.roster || {}).sort((a, b) => (a.at || 0) - (b.at || 0)) : [];
   const rosterHTML = `<div class="card" style="text-align:left"><b>👥 Đã vào phòng (${roster.length})</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${roster.map(p => `<span class="chip" style="display:inline-flex;align-items:center;gap:4px"><img src="${charImg(p.char || 'kiem', 'bust')}" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover">${esc(p.name || 'Đạo hữu')}</span>`).join('') || '<span class="mut">Chưa có ai.</span>'}</div></div>`;
   const lotsHTML = (d && d.lots || []).map((l, i) => {
@@ -273,7 +274,7 @@ function aucDraw() {
   let body = '';
   if (ph === 'wait') body = `<div class="card"><div style="font-size:42px">⏳</div><p>Phòng chờ mở lúc <b>${aucFmtWhen(slot.open)}</b>.<br>Hãy quay lại trước <b>${aucFmtWhen(slot.start)}</b> để được tham gia.</p></div>`;
   else if (ph === 'lobby') body = (inR ? `<div class="card"><div style="font-size:42px">✅</div><p>Bạn đã ghi danh. Đừng rời đi quá lâu: phiên bắt đầu lúc <b>${aucFmtWhen(slot.start)}</b>.</p></div>` : `<div class="card"><p class="bad-t">Chưa ghi danh được, hãy vào lại phòng.</p></div>`)
-    + rosterHTML + (lotsHTML ? `<div class="card" style="text-align:left"><b>📜 Danh sách vật phẩm phiên này</b>${lotsHTML}</div>` : '');
+    + rosterHTML + `<div class="card" style="text-align:left"><b>📜 Vật phẩm</b><p class="mut" style="margin:4px 0 0">8 món (5 trang bị Cực/Tuyệt Phẩm, món cuối là Trấn Phái Chí Bảo, xen với Yêu Đan, túi phù chiến và vé quay nhân vật) sẽ hiện lúc ${aucFmtWhen(slot.start).split(' lúc ')[1]}. Phẩm đồ theo cảnh giới của những người trong phòng.</p></div>`;
   else if (!inR) body = `<div class="card"><div style="font-size:42px">🔒</div><p>Phiên đấu giá đã bắt đầu lúc ${aucFmtWhen(slot.start)}, <b>phòng đã khóa</b>.<br>Lần sau hãy vào phòng trước giờ bắt đầu nhé.</p></div>`
     + (ph === 'done' && d ? `<div class="card" style="text-align:left"><b>📜 Kết quả phiên này</b>${lotsHTML}</div>` : '');
   else if (ph === 'done') {
@@ -281,7 +282,7 @@ function aucDraw() {
     body = `<div class="card"><div style="font-size:42px">🏁</div><p>Phiên đấu giá đã kết thúc.${mine.length ? ` Bạn thắng <b>${mine.length}</b> món, đồ đã vào hành trang.` : ''}</p></div><div class="card" style="text-align:left"><b>📜 Kết quả</b>${lotsHTML}</div>`;
   } else {
     const i = d.cur, l = d.lots[i], gap = i >= 0 && now < d.lotStart, prev = i > 0 ? (d.res || [])[i - 1] : null;
-    const hold = aucHold()[aucKey(AUC.sid, AUC.wk, i)], top = d.bid, min = top ? top.amt + l.step : (l ? l.base : 0), mineTop = top && top.uid === uid;
+    const hold = aucHold()[aucKey(AUC.wk, i)], top = d.bid, min = top ? top.amt + l.step : (l ? l.base : 0), mineTop = top && top.uid === uid;
     const bids = l ? [min, min + l.step * 2, min + l.step * 5] : [];
     body = i < 0 || !l ? `<div class="card">Đang mở món đầu tiên…</div>` : `<div class="card" style="text-align:left">
       ${gap && i > 0 ? `<div style="margin-bottom:8px;padding:8px;border-radius:10px;background:rgba(224,184,79,.12)">🔨 Món ${i}: ${prev ? `<b>${esc(prev.name)}</b> thắng với ${prev.amt} 💎` : 'không ai ra giá'}</div>` : ''}
@@ -296,37 +297,25 @@ function aucDraw() {
   const ai0 = $('#auc-amt'), keep = ai0 && ai0.dataset.lot === String(d && d.cur) ? ai0.value : '';
   view.innerHTML = head + body + back;
   const ai1 = $('#auc-amt'); if (ai1) { ai1.dataset.lot = String(d.cur); if (keep) ai1.value = keep; }
-  if (ph === 'lobby' && !inR && !AUC.ens) { AUC.ens = true; aucEnsure(AUC.sid, slot).catch(e => toast(tmErr(e))); }
-  $('#auc-bk').onclick = () => tmPage(AUC.sid);
+  if (ph === 'lobby' && !inR && !AUC.ens) { AUC.ens = true; aucEnsure(slot).catch(e => toast(tmErr(e))); }
+  $('#auc-bk').onclick = tmBack;
   const bb = $('#auc-bids'); if (bb) bb.onclick = e => { const b = e.target.closest('[data-bid]'); if (b && !b.disabled) { b.disabled = true; aucBid(d.cur, +b.dataset.bid); } };
   const go2 = $('#auc-go'); if (go2) go2.onclick = () => { const v = Math.floor(+$('#auc-amt').value || 0), l = d.lots[d.cur], min = d.bid ? d.bid.amt + l.step : l.base; if (v < min) return toast('Hãy ra giá từ ' + min + ' 💎.'); go2.disabled = true; aucBid(d.cur, v); };
   const ai = $('#auc-amt'); if (ai) ai.onkeydown = e => { if (e.key === 'Enter' && go2) go2.click(); };
   aucTick();
 }
 
-// ---------- lối vào: trang tông môn + thẻ tông môn ở tab Chiến đấu ----------
-function aucBadge() {
-  const slot = aucSlot(), now = aucNow(), ph = now < slot.open ? 'wait' : now < slot.start ? 'lobby' : 'after';
-  return { slot, ph, txt: ph === 'lobby' ? `🔨 <b>Phòng đấu giá đang mở</b>, bắt đầu sau ${aucFmtLeft(slot.start - now)}. Vào ngay để được tham gia!`
-    : ph === 'after' ? `🔨 Phiên đấu giá ${aucFmtWhen(slot.start)} đã bắt đầu (phòng khóa với người vào sau).`
-    : `🔨 Phiên đấu giá tiếp theo: <b>${aucFmtWhen(slot.start)}</b> (phòng mở trước ${AUC_CFG.lobbyMin} phút).` };
-}
-const auc_tmDrawHead = tmDrawHead;
-tmDrawHead = function () {
-  auc_tmDrawHead();
-  const h = $('#tm-head'); if (!h || !TM.doc) return;
-  const b = aucBadge(), row = h.querySelector('.row');
-  const html = `<div id="auc-sect" style="margin:8px 0;padding:8px;border-radius:10px;border:1px solid #e0b84f;background:rgba(224,184,79,.08)">${b.txt}<div class="row" style="margin-top:6px"><button class="${b.ph === 'lobby' ? 'pri' : ''}" id="auc-in">🔨 Phòng đấu giá</button></div></div>`;
-  if (row) row.insertAdjacentHTML('beforebegin', html); else h.insertAdjacentHTML('beforeend', html);
-  $('#auc-in').onclick = () => aucPage(TM.sid);
-};
-const auc_tmSummary = tmSummary;
-tmSummary = async function () {
-  await auc_tmSummary();
-  const s = $('#tm-sum'); if (!s || !TM.mine) return;
-  const b = aucBadge(); if (b.ph !== 'lobby') return;
-  s.insertAdjacentHTML('beforeend', `<br>${b.txt} <button id="auc-jb" class="pri" style="padding:3px 10px;margin-left:4px">Vào phòng</button>`);
-  const me = TM.mine; $('#auc-jb').onclick = () => aucPage(me.id);
+// ---------- lối vào: nút "🔨 Đấu giá" ở tab Tu tiên (chấm đỏ khi phòng chờ đang mở) ----------
+const aucLobbyOpen = () => { const sl = aucSlot(), n = aucNow(); return n >= sl.open && n < sl.start; };
+TU_SUBS.push(['auc', () => '🔨 Đấu giá' + (aucLobbyOpen() ? ' 🔴' : ''), () => aucPage()]);
+// trang Nhân vật: nhắc khi phòng chờ đang mở
+const auc_vHero = vHero;
+vHero = function () {
+  auc_vHero();
+  if (gSub !== 'char' || !aucLobbyOpen() || $('#auc-note')) return;
+  const sl = aucSlot(), nav = $('#gsub');
+  if (nav) nav.insertAdjacentHTML('afterend', `<div class="card" id="auc-note" style="text-align:left;border-color:#e0b84f">🔨 <b>Phòng đấu giá đang mở</b>, bắt đầu sau ${aucFmtLeft(sl.start - aucNow())}. Vào trước giờ để được tham gia! <button class="pri" id="auc-nb" style="padding:3px 10px;margin-left:4px">Vào phòng</button></div>`);
+  const b = $('#auc-nb'); if (b) b.onclick = () => aucPage();
 };
 
 // đối soát tiền giữ của các phiên cũ sau khi đăng nhập xong

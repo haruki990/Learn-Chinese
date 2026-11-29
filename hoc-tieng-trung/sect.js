@@ -1,5 +1,6 @@
 // ============================================================
 //  TÔNG MÔN (bang hội): lập / gia nhập tông môn, mời đạo hữu, chat, mở phòng boss chung
+//  Nằm ở tab 🧙 Tu tiên (nút "Tông môn" cạnh Nhân vật · Trang bị · Tiên Phủ).
 //  Nạp SAU cloud.js (cần CL, cloudPanel) và features.js (cần cpApi, cpPoll, cpStop, cpLobby, cpEnd, CP, cpMe).
 //  Firestore:
 //    sects/{mã}: { name, note, owner, open, created, exp, mids:[uid], inv:[tên tài khoản], boss:{by,name,ts},
@@ -157,15 +158,30 @@ function tmStop() { if (TM.unDoc) TM.unDoc(); if (TM.unChat) TM.unChat(); clearI
 const tm_render = render;
 render = function () { tmStop(); tm_render(); };
 
-// thẻ Tông môn trong tab Chiến đấu (ngay dưới thẻ phòng boss online)
-const tm_vFight = vFight;
-vFight = function () {
-  tm_vFight();
-  const anchor = ($('#cp-open') && $('#cp-open').closest('.card')) || view.querySelector('.card'); if (!anchor) return;
-  anchor.insertAdjacentHTML('afterend', `<div class="card" id="tm-card" style="text-align:left"><b>🏯 Tông môn</b> <span class="mut">· lập bang cùng bạn bè, chat và đánh boss chung</span>
+// ---------- vị trí trong app: tab 🧙 Tu tiên, cạnh Nhân vật · Trang bị · Tiên Phủ ----------
+// Thêm nút "Tông môn" (và các trang khác như Đấu giá, đăng ký qua TU_SUBS) vào thanh #gsub của tab Tu tiên mà không sửa rpg.js.
+const TU_SUBS = [['sect', '🏯 Tông môn', () => vSect()]];
+const tmBack = () => { gSub = 'char'; go('hero'); };
+const tuNavExtra = () => TU_SUBS.map(([k, n]) => `<button data-sub="${k}" class="${gSub === k ? 'on' : ''}">${typeof n === 'function' ? n() : n}</button>`).join('');
+function tuNavMount() { // gắn thêm nút vào #gsub (nếu có) hoặc chèn cả thanh vào đầu trang tông môn / đấu giá
+  if (tab !== 'hero') return;
+  let g = $('#gsub');
+  if (!g) { view.onclick = null; view.insertAdjacentHTML('afterbegin', gSubNav()); g = $('#gsub'); if (!g) return; g.onclick = e => { const b = e.target.closest('[data-sub]'); if (b) { e.stopPropagation(); gSub = b.dataset.sub; go('hero'); } }; }
+  if (!g.querySelector('[data-sub="' + TU_SUBS[0][0] + '"]')) g.insertAdjacentHTML('beforeend', tuNavExtra());
+  g.querySelectorAll('[data-sub]').forEach(b => b.classList.toggle('on', b.dataset.sub === gSub));
+}
+new MutationObserver(() => { if (tab === 'hero' && !(($('#gsub') || {}).dataset || {}).tu) { tuNavMount(); const g = $('#gsub'); if (g) g.dataset.tu = '1'; } }).observe(view, { childList: true });
+const tm_vHero = vHero;
+vHero = function () {
+  const sub = TU_SUBS.find(x => x[0] === gSub);
+  if (sub) return sub[2]();
+  tm_vHero();
+  if (gSub !== 'char' || $('#tm-card')) return;
+  // tóm tắt tông môn (tin nhắn mới, phòng boss đang mở) ở cuối trang Nhân vật
+  view.insertAdjacentHTML('beforeend', `<div class="card" id="tm-card" style="text-align:left"><b>🏯 Tông môn</b> <span class="mut">· lập bang cùng bạn bè, chat và đánh boss chung</span>
     <div id="tm-sum" class="mut" style="margin:6px 0">${tmCan() ? 'Đang tải…' : 'Cần đăng nhập ☁️ để dùng tông môn.'}</div>
     <div class="row"><button class="pri" id="tm-open">🏯 Vào tông môn</button></div></div>`);
-  $('#tm-open').onclick = vSect;
+  $('#tm-open').onclick = () => { gSub = 'sect'; vHero(); };
   if (tmCan()) tmSummary().catch(() => { const s = $('#tm-sum'); if (s) s.textContent = 'Chưa tải được tông môn.'; });
 };
 async function tmSummary() {
@@ -188,12 +204,13 @@ async function tmSummary() {
 }
 
 async function vSect() {
+  if (tab !== 'hero' || gSub !== 'sect') { gSub = 'sect'; return go('hero'); }
   tmStop(); cpStop();
   if (typeof CL === 'undefined' || !CL.ok) { toast('Tông môn cần mở game qua start.bat hoặc link web và có Internet.'); return; }
   if (!CL.user) { toast('Hãy đăng nhập tài khoản trước để vào tông môn.'); return cloudPanel(); }
   view.innerHTML = '<div class="card">Đang tải tông môn…</div>';
   let me;
-  try { me = await tmMine(true); } catch (e) { view.innerHTML = `<div class="card"><p class="bad-t">${esc(tmErr(e))}</p><div class="row"><button id="tm-bk">← Về trận chiến</button></div></div>`; $('#tm-bk').onclick = () => go('fight'); return; }
+  try { me = await tmMine(true); } catch (e) { view.innerHTML = `<div class="card"><p class="bad-t">${esc(tmErr(e))}</p><div class="row"><button id="tm-bk">← Về Tu tiên</button></div></div>`; $('#tm-bk').onclick = tmBack; return; }
   if (me) return tmPage(me.id);
   tmLobbyView();
 }
@@ -209,12 +226,12 @@ async function tmLobbyView() {
     <div class="row"><button class="pri" id="tm-mk">🏯 Lập tông môn</button></div>
     <b>Gia nhập bằng mã</b>
     <input id="tm-cd" maxlength="6" placeholder="Mã 6 ký tự, vd: AB12CD" autocapitalize="characters" spellcheck="false">
-    <div class="row"><button id="tm-jn">Gia nhập</button><button id="tm-bk">← Về trận chiến</button></div>
+    <div class="row"><button id="tm-jn">Gia nhập</button><button id="tm-bk">← Về Tu tiên</button></div>
     <div id="tm-err" class="bad-t"></div></div>
     <div class="card" style="text-align:left"><b>Tông môn đang chiêu mộ</b><div id="tm-pub" class="mut">Đang tải…</div></div>`;
   const err = t => { const e = $('#tm-err'); if (e) e.textContent = t; };
   const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { err(tmErr(e)); } btn.disabled = false; };
-  $('#tm-bk').onclick = () => go('fight');
+  $('#tm-bk').onclick = tmBack;
   $('#tm-mk').onclick = e => busy(e.target, async () => { const id = await tmCreate($('#tm-nm').value, $('#tm-op').checked); toast('🏯 Đã lập tông môn! Mã: ' + id); tmPage(id); });
   $('#tm-jn').onclick = e => busy(e.target, async () => { const n = await tmJoin($('#tm-cd').value); toast('🏯 Đã gia nhập ' + n); vSect(); });
   $('#tm-cd').onkeydown = e => { if (e.key === 'Enter') $('#tm-jn').click(); };
@@ -247,8 +264,8 @@ function tmPage(sid) {
       <div style="margin-top:8px"><b>📩 Mời đạo hữu</b> <span class="mut">(nhập tên tài khoản đăng nhập của họ)</span>
       <div style="display:flex;gap:6px"><input id="tm-ia" maxlength="20" placeholder="Tên tài khoản" autocapitalize="off" spellcheck="false" style="flex:1;margin:0"><button id="tm-ib" style="margin:0">Mời</button></div>
       <div id="tm-il" class="mut" style="font-size:12px;margin-top:4px"></div></div></div>
-    <div class="row"><button id="tm-bk">← Về trận chiến</button><button id="tm-lv">Rời tông môn</button></div>`;
-  $('#tm-bk').onclick = () => go('fight');
+    <div class="row"><button id="tm-bk">← Về Tu tiên</button><button id="tm-lv">Rời tông môn</button></div>`;
+  $('#tm-bk').onclick = tmBack;
   const send = async () => {
     const i = $('#tm-in'), t = i.value.trim(); if (!t) return;
     if (Date.now() - TM.lastSend < TM_CFG.chatGap) return toast('Nhắn chậm lại một chút nhé.');
