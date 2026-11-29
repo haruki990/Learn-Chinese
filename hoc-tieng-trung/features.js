@@ -278,7 +278,7 @@ async function cpApi(path, body) {
       if (d.phase === 'fight' && Date.now() < (d.ends || 0) && (d.max || 0) > (d.dmg || 0)) return; // trận đang diễn ra
       const act = cpActive(d); if (!act.find(([k]) => k === uid)) act.push([uid, meRec()]);
       const top = act.reduce((a, b) => ((b[1].xp || 0) > (a[1].xp || 0) ? b : a));
-      const ri = Math.max(0, Math.min(GCFG.bossHp.length - 1, top[1].ri || 0)), max = Math.round(GCFG.bossHp[ri] * (1 + CP_CFG.hpPerPlayer * (act.length - 1)));
+      const ri = Math.max(0, Math.min(GCFG.bossHp.length - 1, top[1].ri || 0)), max = Math.round(gBossHp(ri) * (1 + CP_CFG.hpPerPlayer * (act.length - 1)));
       const up = { phase: 'fight', round: (d.round || 0) + 1, boss: Math.floor(Math.random() * GBOSS.length), ri, max, dmg: 0, ends: Date.now() + CP_CFG.sec * 1000, result: null, killer: null };
       Object.keys(d.p || {}).forEach(k => { up[`p.${k}.dmg`] = 0; });
       tx.update(ref, up);
@@ -449,7 +449,7 @@ function cpEnd(st) {
   const C = S.coop; C.done = C.done || [];
   if (!C.done.includes(key)) {
     C.done.push(key); C.done = C.done.slice(-30);
-    const frac = r.max ? B.dmg / r.max : 0, ls = lsGain(Math.round(10 + Math.min(80, frac * 160))), cores = Math.max(1, Math.round(frac * 20)), xp = 15 + B.correct * 8;
+    const frac = r.max ? B.dmg / gBossBase(r.max) : 0, ls = lsGain(Math.round(10 + Math.min(80, frac * 160))), cores = Math.max(1, Math.round(frac * 20)), xp = 15 + B.correct * 8;
     S.ls += ls; S.cores += cores; lines.push(`Thưởng tham gia: +${ls} 💎 · +${cores} Yêu Đan · +${xp} tu vi`);
     if (win && B.dmg > 0) {
       const d = today(); if (C.d !== d) { C.d = d; C.n = 0; }
