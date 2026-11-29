@@ -68,16 +68,3 @@ Thiếu asset hoặc tải lỗi: game tự dùng hiệu ứng canvas 14 hệ to
 ## Điểm neo
 
 `casterCenter/Head/Hand/Ground/Front/Back`, `targetCenter/Head/Ground/Front`, `battlefieldCenter/Top/Bottom` tính từ khung ảnh thật (bỏ vùng trong suốt) của `#ar-p img` và `#ar-b img` một lần mỗi chiêu. Ảnh nhân vật có tư thế lạ thì chỉnh `anchorOffset` trong `registerCharacter`.
-
-## Linh thú động (pet-engine.js)
-
-Linh thú đang trang bị bay/chạy quanh thẻ nhân vật (`heroCard`, tab Nhân vật) thay cho ảnh tĩnh. Dùng lại `VFX.AssetManager` (nạp lười atlas của linh thú đang đeo, cache), `glowTex`/`drawGlowDot`; hạt riêng tối đa 8–12.
-
-| File | Vai trò |
-|---|---|
-| `pet-engine.js` | `PetFX`: registry, 1 vòng rAF cho mọi linh thú, quỹ đạo (`serpentineFlight`, `wingFlight`, `groundPatrol`), chọn khung theo hướng bay thật + crossfade, lớp trước/sau nhân vật, hạt + vệt linh khí, ORBIT → nghỉ 2 s → bay tiếp; dừng khi ẩn tab / thẻ ra khỏi màn hình; `prefers-reduced-motion` giữ ảnh tĩnh |
-| `pets.js` | Cấu hình từng linh thú (atlas, lưới, bảng hướng → khung, thông số chuyển động). Linh thú không có ở đây hoặc atlas lỗi → ảnh tĩnh như cũ |
-| `pet-preview.js` | Bảng thử, mở bằng `index.html?pet=1` → nút **🐉 Pet Preview** |
-| `../pets/<tên>/atlas.webp` | Atlas đã chuẩn hoá (ô đều, cùng pivot) |
-
-Thêm linh thú: `python tools/pet/process_pet.py <atlas gốc> pets/<tên>/atlas.webp <cột> <hàng> --cell=240x180`, rồi thêm 1 khối `PetFX.register('<id item>', {...})` vào `pets.js` với `keys` = hướng (0 phải, 90 chính diện, 180 trái, 270 sau lưng) → khung; `flip: true` chỉ cho hướng atlas không có. Xem thử: `node tools/pet/build_pet_preview.js out.html`.
