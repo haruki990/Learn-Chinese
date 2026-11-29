@@ -2803,7 +2803,7 @@ function vLesson(L, k) {
       <p class="mut">${pass ? 'Bạn đã qua bài ' + (k + 1) + (first ? ', các từ đã thêm vào mục Ôn tập.' : '.') : 'Cần đạt ít nhất ' + PASS * 100 + '% để qua bài. Thử lại nhé!'}</p>
       ${parts.length ? '<p><b>Thưởng:</b> ' + parts.join(' · ') + '</p>' : ''}
       <p class="mut">Mỗi câu đúng: +10 tu vi, +${lsGain(1)} 💎</p></div>
-      <div class="row"><button id="again">Làm lại</button>${pass && hasNext ? '<button class="pri" id="nxl">Bài tiếp theo →</button>' : ''}<button id="home">Về danh sách bài</button></div>`;
+      <div class="row"><button id="again">Làm lại</button>${pass && hasNext ? '<button class="pri" id="nxl">Bài tiếp theo →</button>' : ''}<button id="home">Về danh sách bài</button></div>${pass && hasNext ? '<p class="mut" style="text-align:center">⌨️ Nhấn → để sang bài tiếp theo.</p>' : ''}`;
     $('#again').onclick = () => vLesson(L, k);
     $('#home').onclick = () => go('home');
     const n = $('#nxl'); if (n) n.onclick = () => vLesson(L, k + 1);
@@ -2951,6 +2951,13 @@ document.addEventListener('keydown', e => {
   if (k === 'Enter' || k === ' ') { e.preventDefault(); if (!shown) { shown = true; speak(cur); drawCard(); } else rvRate(2); }
   else if (k === 'ArrowRight') { e.preventDefault(); if (shown) rvRate(2); else rvSkip(); }
   else if (shown && /^[1-4]$/.test(k)) { e.preventDefault(); rvRate(+k - 1); }
+});
+// Phím tắt màn hình học xong bài: → sang bài tiếp theo (chỉ khi có nút "Bài tiếp theo")
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' || tab === 'review' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  const tg = e.target; if (tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable)) return;
+  if (document.querySelector('.ult-ov, .modal:not(.hide)')) return;
+  const n = document.querySelector('#view #nxl'); if (n) { e.preventDefault(); n.click(); }
 });
 function nextCard() {
   if (!queue.length) {
