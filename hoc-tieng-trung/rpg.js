@@ -960,7 +960,7 @@ function gTribulation() {
     else { S.tribNext = Date.now() + GCFG.tribCdMin * 60000; save(); }
     const nxt = REALMS[ri + 1];
     view.innerHTML = `<div class="card"><div class="han" style="font-size:56px">${pass ? '⚡' : '💦'}</div><div class="mean"><b>${ok}/${t}</b> câu đúng (cần ≥ ${Math.round(GCFG.testPass * 100)}%)</div>
-      <p>${pass ? `Độ kiếp thành công! Bạn đã bước vào <b>${nxt ? nxt.h + ' ' + nxt.n : 'Phi Thăng'}</b>. +${gift} 💎` : `Thiên Kiếp chưa qua. Hãy ôn lại từ vựng HSK${sc.L} ở mục Ôn tập, rồi thử lại sau ${GCFG.tribCdMin} phút.`}</p>${it ? gDropHTML(it) : ''}</div>
+      <p>${pass ? `Độ kiếp thành công! Bạn đã bước vào <b>${nxt ? nxt.h + ' ' + nxt.n : 'Phi Thăng'}</b>. +${gift} 💎${nxt && nxt.hsk > r.hsk ? `<br>🔓 <b>Đã mở khóa bài học HSK${nxt.hsk}!</b>` : ''}` : `Thiên Kiếp chưa qua. Hãy ôn lại từ vựng HSK${sc.L} ở mục Ôn tập, rồi thử lại sau ${GCFG.tribCdMin} phút.`}</p>${it ? gDropHTML(it) : ''}</div>
       <div class="row"><button class="pri" id="tb">${pass ? 'Tiếp tục' : 'Về nhân vật'}</button></div>`;
     $('#tb').onclick = () => { gSub = 'char'; go('hero'); };
   });

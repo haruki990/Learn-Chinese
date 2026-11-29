@@ -131,7 +131,7 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <script src="avatars-data.js"></script>
 <script src="game-data.js"></script>
 <script src="rpg-data.js?v=20261129f"></script>
-<script src="rpg.js?v=20261129sk"></script>
+<script src="rpg.js?v=20261129hk"></script>
 <script src="ult-fx.js?v=20261129i"></script>
 <script>window.VFX_VER = "20261129j";</script>
 <script src="vfx/vfx-engine.js?v=20261129j"></script>
@@ -2725,15 +2725,21 @@ const lessonsOf = L => { const a = lw(L), out = []; for (let i = 0; i < a.length
 const lkey = (L, k) => L + '-' + k;
 const passed = (L, k) => (S.lessons[lkey(L, k)] || 0) >= PASS;
 const unlocked = (L, k) => k === 0 || passed(L, k - 1);
+// Khóa HSK theo cảnh giới: mỗi cảnh giới gắn với 1 HSK (RLV). Chỉ mở được HSK của cảnh giới hiện tại trở xuống,
+// HSK mới chỉ mở sau khi độ kiếp thành công lên cảnh giới của HSK đó (Kim Đan → HSK2, Hóa Thần → HSK3, Hợp Thể → HSK4, Độ Kiếp → HSK5).
+const hskMax = () => { const ri = realmInfo(S.xp || 0).ri; return ri >= REALMS.length ? 5 : REALMS[ri].hsk; };
+const hskOpen = L => L <= hskMax();
+const hskGate = L => REALMS[RLV.indexOf(L)];
+const hskLockMsg = L => { const r = hskGate(L), p = REALMS[RLV.indexOf(L) - 1]; return `🔒 HSK${L} chưa mở. Độ kiếp thành công từ ${p.h} ${p.n} lên ${r.h} ${r.n} để mở.`; };
 
 // ================= Chọn cấp độ =================
 function vLevelPick() {
   view.onclick = null;
   view.innerHTML = '<h3 style="margin:4px 0 10px">Chọn cấp độ HSK để bắt đầu</h3>' + [1, 2, 3, 4, 5].map(L => {
-    const ls = lessonsOf(L), done = ls.filter((_, k) => passed(L, k)).length;
-    return `<button class="lv" data-l="${L}"><b>${LEVEL_INFO[L].name}</b><span><span>${LEVEL_INFO[L].desc}</span><br><span class="mut">${lw(L).length} từ · ${ls.length} bài · đã xong ${done}/${ls.length}</span></span></button>`;
-  }).join('') + '<p class="mut">Bạn có thể đổi cấp độ bất cứ lúc nào bằng nút ở góc trên. Tiến độ của từng cấp được lưu riêng.</p>';
-  view.onclick = e => { const b = e.target.closest('.lv'); if (!b) return; S.level = +b.dataset.l; save(); go('home'); };
+    const ls = lessonsOf(L), done = ls.filter((_, k) => passed(L, k)).length, op = hskOpen(L), g = hskGate(L);
+    return `<button class="lv${op ? '' : ' lock'}" data-l="${L}"${op ? '' : ' style="opacity:.55"'}><b>${op ? '' : '🔒 '}${LEVEL_INFO[L].name}</b><span><span>${LEVEL_INFO[L].desc}</span><br><span class="mut">${op ? `${lw(L).length} từ · ${ls.length} bài · đã xong ${done}/${ls.length}` : `Mở khi độ kiếp lên ${g.h} ${g.n}`}</span></span></button>`;
+  }).join('') + '<p class="mut">Bạn có thể đổi cấp độ bất cứ lúc nào bằng nút ở góc trên. Tiến độ của từng cấp được lưu riêng. Mỗi cấp HSK mới chỉ mở khi bạn độ kiếp thành công lên cảnh giới tương ứng (tab Tu tiên).</p>';
+  view.onclick = e => { const b = e.target.closest('.lv'); if (!b) return; const L = +b.dataset.l; if (!hskOpen(L)) return toast(hskLockMsg(L)); S.level = L; save(); go('home'); };
 }
 
 // ================= Trang học (đường bài học) =================
@@ -2742,7 +2748,8 @@ function vHome() {
   const dueN = Object.values(S.cards).filter(c => c.due <= Date.now()).length;
   const todayN = Math.min(GOAL, S.log[today()] || 0);
   let firstOpen = ls.findIndex((_, k) => !passed(L, k));
-  const ri = realmInfo(S.xp);
+  const ri = realmInfo(S.xp), lvOpen = hskOpen(L);
+  if (!lvOpen) firstOpen = -1;
   view.innerHTML = `
   <div class="card hero-mini" style="display:flex;gap:12px;align-items:center;text-align:left;cursor:pointer;padding:10px 14px">
     <div style="width:64px;flex:none">${bustImg(64)}</div>
@@ -2760,19 +2767,23 @@ function vHome() {
     <div class="bar g"><i style="width:${todayN / GOAL * 100}%"></i></div>
     <div class="mut">Hoàn thành mục tiêu mỗi ngày để giữ chuỗi và nhận rương truyện 🎁</div>
   </div>
+  ${lvOpen ? '' : `<div class="card idiom" id="hsk-lock" style="text-align:left;border:2px solid var(--gold)"><b>${hskLockMsg(L)}</b><br><span class="mut">Bạn đang ở ${ri.h} ${ri.name}, hiện chỉ học được đến HSK${hskMax()}. Tiến độ HSK${L} đã có vẫn được giữ nguyên.</span><div class="row"><button class="pri" id="hsk-back">Về HSK${hskMax()}</button><button id="hsk-hero">⚡ Xem độ kiếp</button></div></div>`}
   ${ls.map((ws, k) => {
-    const sc = S.lessons[lkey(L, k)], ok = passed(L, k), un = unlocked(L, k);
+    const sc = S.lessons[lkey(L, k)], ok = passed(L, k), un = lvOpen && unlocked(L, k);
     const cls = ok ? 'done' : (k === firstOpen ? 'cur' : (un ? '' : 'lock'));
-    return `<button class="les ${cls}" data-k="${k}" ${un ? '' : 'disabled'}><span class="n">${ok ? '✓' : (un ? k + 1 : '🔒')}</span><span><b>Bài ${k + 1}</b> <span style="font-family:'Microsoft YaHei',sans-serif">${esc(ws.slice(0, 4).map(w => w.h).join(' '))}…</span><small>${sc != null ? 'Điểm cao nhất: ' + Math.round(sc * 100) + '%' : (un ? ws.length + ' từ mới' : 'Hoàn thành bài trước để mở')}</small></span></button>`;
+    return `<button class="les ${cls}" data-k="${k}" ${un ? '' : 'disabled'}><span class="n">${ok ? '✓' : (un ? k + 1 : '🔒')}</span><span><b>Bài ${k + 1}</b> <span style="font-family:'Microsoft YaHei',sans-serif">${esc(ws.slice(0, 4).map(w => w.h).join(' '))}…</span><small>${sc != null ? 'Điểm cao nhất: ' + Math.round(sc * 100) + '%' : (un ? ws.length + ' từ mới' : (lvOpen ? 'Hoàn thành bài trước để mở' : 'Độ kiếp lên ' + hskGate(L).n + ' để mở'))}</small></span></button>`;
   }).join('')}`;
   view.onclick = e => {
     if (e.target.closest('.hero-mini')) return go('hero');
+    if (e.target.closest('#hsk-back')) { S.level = hskMax(); save(); header(); return go('home'); }
+    if (e.target.closest('#hsk-hero')) { if (typeof gSub !== 'undefined') gSub = 'char'; return go('hero'); }
     const b = e.target.closest('.les'); if (!b || b.disabled) return; vLesson(L, +b.dataset.k);
   };
 }
 
 // ================= Bài học: giới thiệu từ → kiểm tra =================
 function vLesson(L, k) {
+  if (!hskOpen(L)) { toast(hskLockMsg(L)); return go('home'); }
   const ws = lessonsOf(L)[k]; let j = 0;
   view.onclick = null;
   const intro = () => {
