@@ -369,13 +369,9 @@ function cpStartFight(st) {
   CP.B = { round: st.round, boss: st.boss, ri: st.ri, atk: bsS.atk, def: bsS.def, st: stt, pmax: stt.hp, php: stt.hp, combo: 0, dmg: 0, correct: 0, wrong: 0, over: false,
     mdmg: net >= 2 ? 1.75 : net === 1 ? 1.5 : net === 0 ? 1 : .8, mtaken: net > 0 ? .85 : net === 0 ? 1 : 1.25, endAt: st.endsAtLocal, total: CP_CFG.sec };
   const B = CP.B;
-  view.innerHTML = gScene(bs, `<div class="card" style="padding:10px">${gArenaHTML(bs.id, S.hero.char)}
-    <div style="text-align:left;margin-top:6px"><b>${esc(bs.n)}</b> ${bs.h} <span class="mut">· ${esc(bs.el)} · cảnh giới ${REALMS[st.ri].n}</span>
-    <div class="bar" style="height:14px"><i id="cp-bh" style="width:100%;background:#d0402f"></i></div><div class="mut" id="cp-bt"></div><div class="mut" id="cp-ps" style="font-size:12px"></div></div></div>
-    <div class="card" style="padding:10px;text-align:left"><div style="display:flex;align-items:center;gap:10px">${bustImg(44)}<div style="flex:1"><b>${esc(S.hero.name)}</b> <span class="mut" id="cp-cb"></span>
-    <div class="bar"><i id="cp-ph" style="width:100%"></i></div><div class="mut" id="cp-pt"></div></div><b id="cp-tm" style="font-size:22px"></b></div></div>
-    <div class="card" id="cp-q"></div><div id="cp-log" class="mut" style="min-height:44px;text-align:center">Phím 1–4 chọn đáp án · Enter sang câu tiếp</div>`);
-  clearInterval(CP.tm); CP.tm = setInterval(() => { const el = $('#cp-tm'); if (el && CP && CP.B && !CP.B.over) el.textContent = B.pauseAt ? '⏸' : Math.max(0, Math.ceil((CP.st.endsAtLocal - Date.now()) / 1000)) + 's'; }, 250);
+  view.innerHTML = gBattleHTML(bs, { p: 'cp', info: `<b>${esc(bs.n)}</b> · ${esc(bs.el)} · cảnh giới ${REALMS[st.ri].n}`,
+    extra: '<div class="mut" id="cp-ps" style="font-size:12px;padding:0 4px"></div>', hint: 'Phím 1–4 chọn đáp án · Enter sang câu tiếp' });
+  clearInterval(CP.tm); CP.tm = setInterval(() => { const el = $('#cp-tm'); if (el && CP && CP.B && !CP.B.over) { const left = Math.max(0, CP.st.endsAtLocal - Date.now()); el.textContent = B.pauseAt ? '⏸' : Math.ceil(left / 1000) + 's'; const tb = $('#cp-tb'); if (tb) tb.style.width = Math.min(100, left / (B.total * 1000) * 100) + '%'; } }, 250);
   cpUpdate(st); cpNextQ();
 }
 function cpUpdate(st) {
@@ -383,6 +379,7 @@ function cpUpdate(st) {
   const hb = $('#cp-bh'); if (hb) { hb.style.width = Math.max(0, st.hp / st.max * 100) + '%'; $('#cp-bt').textContent = Math.max(0, st.hp) + ' / ' + st.max; }
   const ps = $('#cp-ps'); if (ps) { const h = cpBoard(st.players.map(p => ({ pid: p.pid, name: p.name, char: p.char, dmg: p.dmg })), st.max, st.killer); if (ps.dataset.h !== h) { ps.dataset.h = h; ps.innerHTML = h; } }
   const pb = $('#cp-ph'); if (pb) { pb.style.width = Math.max(0, B.php / B.pmax * 100) + '%'; $('#cp-pt').textContent = Math.max(0, Math.round(B.php)) + ' / ' + B.pmax; }
+  gRage('cp', B.combo); const cb = $('#cp-cb'); if (cb) cb.textContent = B.combo ? 'x' + B.combo : '';
 }
 // bảng sát thương từng thành viên: thứ hạng, thanh % máu boss, 🗡️ người kết liễu
 function cpBoard(list, max, killer) {
@@ -401,7 +398,7 @@ function cpNextQ() {
   if (B.php <= 0) { $('#cp-q').innerHTML = '<div class="mean">😵 Bạn bị trọng thương! Chờ đồng đội kết thúc trận…</div>'; return; }
   const q = B.q = gQuestion(); B.locked = false;
   $('#cp-q').innerHTML = `${q.stem}<div id="cp-o">${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="kn">${i + 1}</span>${o.label}</button>`).join('')}</div><div class="row"><button class="pri hide" id="nx">Câu tiếp →</button></div>`;
-  $('#cp-cb').textContent = B.combo ? 'Liên kích x' + B.combo : '';
+  $('#cp-cb').textContent = B.combo ? 'x' + B.combo : '';
   const sp = $('#gq-spk'); if (sp) sp.onclick = () => speak(q.word);
   if (q.speakOnShow && q.word) speak(q.word);
   $('#nx').onclick = () => { clearTimeout(B.nt); cpNextQ(); };
