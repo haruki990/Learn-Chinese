@@ -559,8 +559,9 @@ const GAR_CSS = `
 body:has(.gbs-w) #cl-bar{display:none}
 .gbs.gbs-w{height:100%;margin:0;padding:0;border-radius:14px}
 .gbs.gbs-w::before{inset:0;aspect-ratio:auto;min-height:0;background-size:cover;background-position:50% 30%;filter:blur(16px) brightness(.38) saturate(1.2);transform:scale(1.1);-webkit-mask-image:none;mask-image:none}
-.gbw{display:grid;height:100%;gap:10px;padding:10px;box-sizing:border-box;grid-template-columns:minmax(320px,1fr) minmax(0,1fr);grid-template-rows:100%;grid-template-areas:"qa st"}
-.gbw-st{grid-area:st;position:relative;min-height:0;border-radius:12px;overflow:hidden;background:var(--gbc) var(--gbg) 50% 30%/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.5)}
+/* sân đấu giữ đúng tỉ lệ ảnh nền 16:9 (không kéo dọc, không phóng quá ảnh gốc 1280×720); cột câu hỏi rộng --qw, cả khối căn giữa màn hình */
+.gbw{--qw:360px;container-type:size;display:grid;height:100%;gap:10px;padding:10px;box-sizing:border-box;grid-template-columns:var(--qw) auto;grid-template-rows:auto;grid-template-areas:"qa st";justify-content:center;align-content:center;align-items:center}
+.gbw-st{grid-area:st;position:relative;aspect-ratio:16/9;width:min(1280px,calc(100cqw - 30px - var(--qw)),calc((100cqh - 20px) * 16 / 9));border-radius:12px;overflow:hidden;background:var(--gbc) var(--gbg) 50% 50%/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.5)}
 .gbs .gbw .ar{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;min-height:0;max-height:none;border-radius:0}
 .gbs .gbw .ar-u{top:auto;bottom:15%;height:auto;aspect-ratio:4/3;width:46%;max-height:52%;max-width:none}
 .gbs .gbw .ar-b{left:2%}.gbs .gbw .ar-p{right:2%;width:42%}
@@ -582,7 +583,7 @@ body:has(.gbs-w) #cl-bar{display:none}
 .gbw-rl{font-size:11px;color:#ffcf7a;margin-top:2px;text-align:right;min-height:14px}
 .gbw-rage.lit+.gbw-rl,.gbw-rage.max+.gbw-rl{color:#fff2b0;font-weight:700}
 @keyframes gbwGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
-.gbw-qa{grid-area:qa;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.gbw-qa{grid-area:qa;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;overscroll-behavior:contain;max-height:calc(100cqh - 20px)}
 .gbw-tm{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(10,9,14,.55)}
 .gbw-tm b{font-size:20px;min-width:46px;text-align:center}
 .gbw-tm .bar{flex:1;margin:0}
@@ -591,10 +592,12 @@ body:has(.gbs-w) #cl-bar{display:none}
 .gbw-qa .opt{margin-top:7px;padding:10px 12px}
 .gbs .gbw-qa>.mut:last-child{min-height:40px;text-align:center;color:#d6d3ca;text-shadow:0 1px 2px #000;font-size:14px}
 @media (max-width:820px) and (orientation:portrait),(max-width:560px){
-  .gbw{grid-template-columns:100%;grid-template-rows:40% minmax(0,1fr);grid-template-areas:"st" "qa";gap:6px;padding:6px}
+  .gbw{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"st" "qa";gap:6px;padding:6px;align-content:stretch;align-items:start}
+  .gbw-st{width:100%;aspect-ratio:4/3}
+  .gbw-qa{max-height:none}
   .gbw-hp{font-size:12px;padding:4px 6px 5px;top:6px;width:calc(50% - 10px)}.gbw-hb{left:6px}.gbw-hpp{right:6px}
   .gbw-hb .gbw-nm>span:not(.gbw-v){display:none}
-  .gbs .gbw .ar-u{bottom:8%;max-height:60%}
+  .gbs .gbw .ar-u{bottom:9%;max-height:58%}
   .gbw-tm{padding:3px 8px}.gbw-tm b{font-size:16px}
   .gbw-qa{gap:6px}
   .gbw-qa>.card{padding:8px 10px}
@@ -605,7 +608,8 @@ body:has(.gbs-w) #cl-bar{display:none}
   .wrap:has(.gbs-w){padding:4px 6px 6px}
   .wrap:has(.gbs-w) #nav{margin-bottom:4px}
   .wrap:has(.gbs-w) #nav button{padding:4px 8px;font-size:12px}
-  .gbw{gap:6px;padding:6px}
+  .gbw{gap:6px;padding:6px;--qw:300px}
+  .gbw-st{width:min(calc(100cqw - 18px - var(--qw)),calc((100cqh - 12px) * 16 / 9))}
   .gbw-qa>.card{padding:8px 10px}
   .gbw-qa .opt{margin-top:0;padding:6px 8px;font-size:15px}
   .gbw-qa #gb-o,.gbw-qa #cp-o{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
