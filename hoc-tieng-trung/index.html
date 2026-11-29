@@ -73,6 +73,8 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:left}
 @keyframes aupulse{0%,100%{opacity:.8}50%{opacity:1}}
 .peti{position:absolute;right:-22px;bottom:-16px;width:42%;z-index:3;filter:drop-shadow(0 4px 6px #0007);animation:petfloat 3s ease-in-out infinite;pointer-events:none}
 @keyframes petfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.pet-l0{position:absolute;inset:5px;border-radius:13px;background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a2640 70%,#1d1a2c 100%)}
+.pet-cv-f{z-index:3}
 .frbadge{position:absolute;left:-14px;top:-14px;z-index:3}
 .bst{position:relative;display:block;flex:none}
 .bst>img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;max-width:none}
@@ -159,6 +161,8 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <script src="vfx/skills-nho.js?v=20261129i"></script>
 <script src="vfx/skills-hoa2.js?v=20261129i"></script>
 <script src="vfx/vfx-hook.js?v=20261129i"></script>
+<script src="vfx/pet-engine.js?v=20261129p"></script>
+<script src="vfx/pets.js?v=20261129p"></script>
 <script>
 // Báo lỗi dễ hiểu nếu các file đi kèm không tải được (ví dụ xem trước dạng data: trong khung trình duyệt của Claude)
 window.addEventListener("DOMContentLoaded", function () {
@@ -3051,6 +3055,7 @@ const ITEMS = META.map(m => ({ id: m.id, cat: 'char', name: m.name, kind: m.kind
   { id: 'pet_crane', cat: 'pet', name: 'Tiên hạc', price: 260, e: '🦢', img: 'items/pet_crane.webp', st: { spd: 20, hit: 4, expb: 5 } },
   { id: 'pet_tiger', cat: 'pet', name: 'Bạch hổ con', price: 400, e: '🐯', img: 'items/pet_tiger.webp', st: { atk: 12, crit: 4 } },
   { id: 'pet_dragon', cat: 'pet', name: 'Tiểu thanh long', price: 700, e: '🐉', img: 'items/pet_dragon.webp', st: { hp: 15, atk: 15, def: 15, crit: 5, expb: 8 } },
+  { id: 'pet_phoenix', cat: 'pet', name: 'Tiểu phượng hoàng', price: 700, e: '🔥', img: 'items/pet_phoenix.webp', st: { hp: 18, atk: 16, spd: 15, crit: 5, expb: 8 } },
   { id: 'au_cyan', cat: 'aura', name: 'Linh quang', price: 120, c: '#5ad1ff', img: 'items/au_cyan.webp', st: { expb: 2 } },
   { id: 'au_gold', cat: 'aura', name: 'Kim quang', price: 260, c: '#ffd24d', img: 'items/au_gold.webp', st: { expb: 3, luck: 2 } },
   { id: 'au_purple', cat: 'aura', name: 'Tử khí đông lai', price: 420, c: '#b57bff', img: 'items/au_purple.webp', st: { expb: 4, luck: 3, hit: 2 } },
@@ -3081,11 +3086,13 @@ document.addEventListener('error', e => {
 function heroCard(w) {
   const fr = itemOf(S.equip.frame), au = itemOf(S.equip.aura), pet = itemOf(S.equip.pet), id = S.hero.char || 'kiem';
   const glow = au && !au.img ? '--gc:' + au.c + ';animation:glow 2.6s ease-in-out infinite;' : '';
-  return `<div class="stage" style="width:${w}px;${glow}">
+  // linh thú động (vfx/pet-engine.js): canvas SAU nằm giữa nền thẻ và nhân vật, canvas TRƯỚC phủ trên; ảnh tĩnh giữ làm dự phòng
+  const pfx = pet && window.PetFX ? PetFX.markup(pet.id) : null;
+  return `<div class="stage${pfx ? ' pet-stage' : ''}"${pfx ? ` data-pet="${pet.id}"` : ''} style="width:${w}px;${glow}">
     ${au && au.img ? `<img class="aur" src="${au.img}" alt="">` : ''}
-    <div class="frm" style="background:${fr ? fr.css : 'var(--bd)'}"><img src="${charImg(id, 'card')}" alt="Nhân vật" style="width:100%;display:block;border-radius:13px"></div>
+    <div class="frm" style="background:${fr ? fr.css : 'var(--bd)'}">${pfx ? '<div class="pet-l0"></div>' + pfx.back : ''}<img src="${charImg(id, 'card')}" alt="Nhân vật" style="width:100%;display:block;border-radius:13px${pfx ? ';position:relative;z-index:1;background:none' : ''}"></div>
     ${fr && fr.img ? `<span class="frbadge">${bustImg(Math.round(w * .3), true)}</span>` : ''}
-    ${pet ? (pet.img ? `<img class="peti" src="${pet.img}" alt="${esc(pet.name)}">` : `<span class="petb">${pet.e}</span>`) : ''}</div>`;
+    ${pet ? (pet.img ? `<img class="peti" src="${pet.img}" alt="${esc(pet.name)}">` : `<span class="petb">${pet.e}</span>`) : ''}${pfx ? pfx.front : ''}</div>`;
 }
 // Ảnh đại diện tròn: khung (PNG nền trong) phủ lên, hào quang xoay phía sau. Giữ nguyên kích thước ô px.
 function bustImg(px, noAura) {
