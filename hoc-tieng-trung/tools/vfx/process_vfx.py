@@ -1,4 +1,5 @@
-"""Xử lý 8 asset VFX Kiếm Tu: PNG gốc (tools/vfx/src/sword) -> WebP runtime (vfx/sword).
+"""Xử lý asset VFX của một nhân vật: PNG gốc (tools/vfx/src/<nhóm>) -> WebP runtime (vfx/<nhóm>).
+Nhóm hiện có: sword (Kiếm Tu), hoa (Hỏa Tu). Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
 
 Mỗi ảnh:
  1. Bỏ lớp "sương" alpha rất thấp (alpha 2..14 phủ cả ảnh, tạo khung vuông mờ khi vẽ chế độ lighter).
@@ -6,29 +7,36 @@ Mỗi ảnh:
  3. Cắt bỏ padding trong suốt thừa (giữ 3px), giữ nguyên tỷ lệ, chỉ thu nhỏ (không bao giờ phóng to).
  4. In ra manifest (kích thước, pivot, hướng gốc) để dán vào vfx/skills-sword.js.
 
-Chạy: python tools/vfx/process_sword.py   (cần Pillow + numpy)
+Chạy: python tools/vfx/process_vfx.py <nhóm>   (cần Pillow + numpy). Atlas nhiều asset: tách trước bằng split_atlas.py
 """
 import json, math, os, sys
 import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, 'src', 'sword')
-OUT = os.path.join(HERE, '..', '..', 'vfx', 'sword')
+GROUP = sys.argv[1] if len(sys.argv) > 1 else 'sword'
+SRC = os.path.join(HERE, 'src', GROUP)
+OUT = os.path.join(HERE, '..', '..', 'vfx', GROUP)
 
 # id: (cạnh dài runtime, feather mép px, feather đáy thêm px, chất lượng webp)
 # GAMMA: làm gọn quầng sáng mờ quanh texture (alpha^g) để khi kéo dài bằng blend lighter không thành "hộp sáng"
-GAMMA = {'trail': 1.6, 'giant_sword': 1.5}
-CFG = {
-    'slash':        (320, 10, 0, 80),
-    'spirit_sword': (256, 10, 0, 82),
-    'giant_sword':  (440, 10, 34, 80),   # mũi cự kiếm bị cắt phẳng ở đáy ảnh gốc -> làm mờ dần đáy
-    'magic_circle': (420, 10, 0, 78),
-    'impact':       (300, 10, 0, 80),
-    'shockwave':    (256, 12, 0, 78),
-    'trail':        (256, 12, 0, 80),
-    'glow':         (160, 12, 0, 80),
+GROUPS = {
+    'sword': dict(
+        CFG={'slash': (320, 10, 0, 80), 'spirit_sword': (256, 10, 0, 82), 'giant_sword': (440, 10, 34, 80), 'magic_circle': (420, 10, 0, 78),
+             'impact': (300, 10, 0, 80), 'shockwave': (256, 12, 0, 78), 'trail': (256, 12, 0, 80), 'glow': (160, 12, 0, 80)},
+        GAMMA={'trail': 1.6, 'giant_sword': 1.5},
+        # điểm đo trên ảnh gốc (pixel): kiếm (chuôi, mũi); trail (đuôi xoè, đầu nhọn)
+        POINTS={'spirit_sword': {'hilt': (414, 92), 'tip': (46, 385)}, 'giant_sword': {'hilt': (345, 25), 'tip': (110, 440)},
+                'trail': {'tail': (430, 135), 'tip': (6, 318)}}),
+    'hoa': dict(
+        CFG={'fireball': (300, 8, 0, 80), 'phoenix': (420, 8, 0, 80), 'flame_pillar': (320, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'explosion': (320, 8, 0, 80), 'fire_ring': (300, 8, 0, 78), 'trail': (280, 8, 0, 80), 'glow': (160, 10, 0, 80)},
+        GAMMA={'trail': 1.4, 'fireball': 1.15},
+        # quả cầu lửa: (đuôi, lõi sáng); phượng hoàng: (đuôi, mỏ); trail: (đuôi, đầu nhọn)
+        POINTS={'fireball': {'tail': (430, 110), 'tip': (80, 180)}, 'phoenix': {'tail': (380, 400), 'tip': (35, 170)},
+                'trail': {'tail': (440, 70), 'tip': (15, 157)}}),
 }
+CFG, GAMMA, POINTS = GROUPS[GROUP]['CFG'], GROUPS[GROUP]['GAMMA'], GROUPS[GROUP]['POINTS']
 HAZE = 14
 
 
@@ -62,15 +70,6 @@ def process(name):
     out.save(path, 'WEBP', quality=q, alpha_quality=90, method=6)
     return dict(id=name, crop=(int(x0), int(y0), int(x1), int(y1)), scale=s, w=out.size[0], h=out.size[1], bytes=os.path.getsize(path))
 
-
-# điểm đo trên ảnh gốc 443x444 (toạ độ pixel) -> chuyển sang toạ độ ảnh đã cắt
-POINTS = {
-    # kiếm: (chuôi, mũi). Hướng gốc = vector chuôi -> mũi
-    'spirit_sword': {'hilt': (414, 92), 'tip': (46, 385)},
-    'giant_sword': {'hilt': (345, 25), 'tip': (110, 440)},
-    # vệt năng lượng: đầu sáng nhọn ở dưới-trái, đuôi xoè ở trên-phải
-    'trail': {'tail': (430, 135), 'tip': (6, 318)},
-}
 
 if __name__ == '__main__':
     rows = []

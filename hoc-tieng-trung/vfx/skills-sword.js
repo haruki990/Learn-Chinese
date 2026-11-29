@@ -29,7 +29,7 @@
 
   // ---------- Skill registry: kiem ----------
   V.registerCharacter('kiem', {
-    group: 'sword',
+    group: 'sword', label: 'Kiếm Tu',
     // anchorOffset: chỉnh điểm neo nếu ảnh nhân vật có tư thế đặc biệt (đơn vị: tỉ lệ khung hình thật)
     anchorOffset: { hand: [0, 0] },
 

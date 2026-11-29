@@ -39,7 +39,7 @@
   R('burst', (inst, s) => {
     if (!inst.flags.impact && s.impact) return;
     const p = at(inst, s.attach || 'targetCenter', s.off), u = unit(inst, s);
-    Emit.burst({ x: p.x, y: p.y, count: s.count, kinds: s.kinds || ['streak', 'dot', 'shard'], colors: s.colors, speed: [s.speed[0] * u, s.speed[1] * u], life: s.life || [250, 500], dir: s.dir === 'attack' ? inst.A.attackDir : s.dir, cone: s.cone || Math.PI, size: (s.size || 1) * clamp(u / 140, .7, 1.4), drag: s.drag, jitter: (s.jitter || 0) * u });
+    Emit.burst({ x: p.x, y: p.y, count: s.count, kinds: s.kinds || ['streak', 'dot', 'shard'], colors: s.colors, speed: [s.speed[0] * u, s.speed[1] * u], life: s.life || [250, 500], dir: s.dir === 'attack' ? inst.A.attackDir : s.dir, cone: s.cone || Math.PI, size: (s.size || 1) * clamp(u / 140, .7, 1.4), drag: s.drag, g: (s.g || 0) * u, jitter: (s.jitter || 0) * u });
   });
 
   // ---------- phản ứng nhân vật / boss ----------
@@ -62,7 +62,7 @@
     for (let i = 0; i < n; i++) {
       const k = (i + 1) / (n + 1), dl = s.dur * ease(s.ease || 'in', k) * .9;
       const px = lerp(a.x, b.x, k), py = lerp(a.y, b.y, k) + rnd(-.25, .25) * u;
-      Particles.spawn({ x: px, y: py, vx: Math.cos(inst.A.attackDir) * u * 2.2, vy: Math.sin(inst.A.attackDir) * u * 2.2, life: rnd(160, 240), kind: 'streak', color: i % 2 ? '#F1F9FF' : '#29C9F5', s0: 1.6, s1: .4, a0: .9, a1: 0, drag: .08, len: u * .18, delay: dl });
+      Particles.spawn({ x: px, y: py, vx: Math.cos(inst.A.attackDir) * u * 2.2, vy: Math.sin(inst.A.attackDir) * u * 2.2, life: rnd(160, 240), kind: 'streak', color: (s.streakColors || ['#29C9F5', '#F1F9FF'])[i % 2], s0: 1.6, s1: .4, a0: .9, a1: 0, drag: .08, len: u * .18, delay: dl });
     }
     V.add(inst, { t0: s.at, dur: s.dur + (s.fade || 120), prio: PRIO.slash, draw(ctx, _k, lt) {
       const k = clamp(lt / s.dur, 0, 1), fade = lt > s.dur ? 1 - (lt - s.dur) / (s.fade || 120) : 1;
@@ -75,7 +75,7 @@
         const len = size * (.7 + Math.min(1.4, spd / (u * .05)) * .5) * (s.trailLen || 1);
         drawTrail(ctx, s.trail, o.x - Math.cos(dir) * size * .18, o.y - Math.sin(dir) * size * .18, dir, len, s.trailW || .9, .85 * fade * Math.min(1, k * 4));
       }
-      if (inst.flags.glow) drawGlowDot(ctx, '#29C9F5', o.x, o.y, size * .5, .35 * fade);
+      if (inst.flags.glow) drawGlowDot(ctx, s.glowColor || '#29C9F5', o.x, o.y, size * .5, (s.glowAlpha || .35) * fade);
       drawSprite(ctx, s.tex, o.x, o.y, { size, dir, alpha: fade * Math.min(1, .35 + k * 3), blend: s.blend });
     } });
   });
@@ -130,7 +130,7 @@
   // s: tex, trail, hitTex, count ('quality' = theo chất lượng), summonAt, stagger, launchAt, interval, travel[min,max], size (×casterH)
   R('volley', (inst, s) => {
     const A = inst.A, u = A.casterH, uT = A.targetH;
-    const N = s.count === 'quality' ? inst.Q.swords : s.count;
+    const N = s.count === 'quality' ? Math.max(3, Math.round(inst.Q.swords * (s.countScale || 1))) : s.count;
     const c = at(inst, s.center || 'casterCenter', s.centerOff || [-.25, -.12]);
     const items = [];
     const interval = Math.min(s.interval[1], Math.max(s.interval[0], (s.launchWindow || 560) / N));
@@ -162,7 +162,7 @@
           x = it.hx; y = it.hy + Math.sin(T / 160 + it.ph) * u * .02;
           dir = Math.atan2(it.tgt.y - y, it.tgt.x - x);
           const sc = lerp(.2, 1, ease('outBack', ka)); a = ka * (.75 + .25 * it.depth);
-          if (inst.flags.glow && ka < 1) drawGlowDot(ctx, '#29C9F5', x, y, size * .55 * (1 - ka * .5), .55 * (1 - ka));
+          if (inst.flags.glow && ka < 1) drawGlowDot(ctx, s.glowColor || '#29C9F5', x, y, size * .55 * (1 - ka * .5), .55 * (1 - ka));
           drawSprite(ctx, s.tex, x, y, { size: size * sc, dir, alpha: a });
           it.lx = x; it.ly = y;
         } else if (!it.hit) { // bay theo Bezier, hướng theo vận tốc
@@ -177,14 +177,14 @@
             const tl = size * (.9 + 1.3 * ke);
             const tx = x - Math.cos(dir) * size * .42, ty = y - Math.sin(dir) * size * .42;
             drawTrail(ctx, s.trail, tx, ty, dir, tl, .55 * it.depth, .8 * (1 - k * .3));
-            if (inst.Q.secondaryTrails) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5; ctx.strokeStyle = '#F1F9FF'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - Math.cos(dir) * tl * .8, ty - Math.sin(dir) * tl * .8); ctx.stroke(); ctx.restore(); }
+            if (inst.Q.secondaryTrails) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .5; ctx.strokeStyle = s.lineColor || '#F1F9FF'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - Math.cos(dir) * tl * .8, ty - Math.sin(dir) * tl * .8); ctx.stroke(); ctx.restore(); }
           }
           drawSprite(ctx, s.tex, x, y, { size, dir, alpha: 1 });
           if (k >= 1) { // chạm boss: impact nhỏ + 3–5 tia lửa; gom impact quá gần nhau
             it.hit = true; hitN++;
             if (inst.flags.impact) {
               if (T - lastHit > (s.merge || 55)) { lastHit = T; V.prims.impact(inst, { at: T, dur: 170, s0: .18, s1: s.hitSize || .42, tex: s.hitTex, glow: s.hitGlow, attach: 'targetCenter', off: [(it.tgt.x - A.targetCenter.x) / uT, (it.tgt.y - A.targetCenter.y) / uT], core: false, fout: .6 }); }
-              Emit.burst({ x: it.tgt.x, y: it.tgt.y, count: 3 + (it.i % 3), kinds: ['streak', 'dot', 'shard'], colors: ['#F1F9FF', '#29C9F5', '#E6C16B'], speed: [u * 1.2, u * 2.6], life: [160, 300], dir: dir, cone: 1.1, size: clamp(u / 140, .7, 1.3) * .8 });
+              Emit.burst({ x: it.tgt.x, y: it.tgt.y, count: 3 + (it.i % 3), kinds: ['streak', 'dot', 'shard'], colors: s.colors || ['#F1F9FF', '#29C9F5', '#E6C16B'], speed: [u * 1.2, u * 2.6], life: [160, 300], dir: dir, cone: 1.1, size: clamp(u / 140, .7, 1.3) * .8 });
               if (hitN % 4 === 0) React.hit(A.targetEl, 2 * inst.Q.shake, 90, inst.speed);
             }
           }
@@ -206,7 +206,7 @@
       let x, y, dir, a = 1, sc = 1;
       if (T < tLaunch) {
         const ka = clamp(lt / s.appear, 0, 1); sc = lerp(.55, 1, ease('outBack', ka)); a = ka;
-        x = p0.x; y = p0.y - (1 - ka) * u * .15; dir = Math.atan2(b.y - y, b.x - x) - (1 - ease('outCubic', ka)) * .5;
+        x = p0.x; y = p0.y - (1 - ka) * u * .15 + (s.bob ? Math.sin(lt / 140) * u * s.bob : 0); dir = Math.atan2(b.y - y, b.x - x) - (1 - ease('outCubic', ka)) * .5;
       } else {
         const k = clamp((T - tLaunch) / s.travel, 0, 1); Path.point(P, ease('inCubic', k), o);
         x = o.x; y = o.y; dir = o.dir; if (k >= 1) a = Math.max(0, 1 - (T - tLaunch - s.travel) / 60);
@@ -219,9 +219,24 @@
       // (x,y) = mũi kiếm; vẽ texture neo tại mũi
       if (inst.flags.glow) {
         drawSprite(ctx, s.glow, x - Math.cos(dir) * size * .45, y - Math.sin(dir) * size * .45, { size: size * .7 * sc, alpha: .3 * a, blend: 'lighter' });
-        drawGlowDot(ctx, '#F1F9FF', x, y, size * .2 * sc, .9 * a); // che chỗ mũi cự kiếm bị cắt trong ảnh gốc
+        if (s.tipGlow !== false) drawGlowDot(ctx, s.tipColor || '#F1F9FF', x, y, size * .2 * sc, .9 * a); // che chỗ mũi cự kiếm bị cắt trong ảnh gốc
       }
-      drawSprite(ctx, s.tex, x, y, { size: size * sc, dir, alpha: a, px: m.tip[0], py: m.tip[1] - .02 });
+      drawSprite(ctx, s.tex, x, y, s.pivot === 'center' ? { size: size * sc, dir, alpha: a } : { size: size * sc, dir, alpha: a, px: m.tip[0], py: m.tip[1] - .02 });
     } });
+  });
+
+  // ---------- cột (lửa / đá / băng) phun lên từ mặt đất: neo đáy, kéo cao dần, rung nhẹ ----------
+  // s: tex, attach (mặc định targetGround), offs: [[dx (×targetW), trễ ms], ...], h (×targetH), dur
+  R('pillar', (inst, s) => {
+    if (!inst.flags.impact) return;
+    const A = inst.A, g = at(inst, s.attach || 'targetGround', s.off), uT = A.targetH;
+    (s.offs || [[0, 0]]).forEach(([dx, dl], j) => {
+      const x = g.x + dx * A.target.w, h0 = s.h * uT * (j ? .78 : 1);
+      V.add(inst, { t0: s.at + dl, dur: s.dur, prio: PRIO.impact, draw(ctx, k, lt) {
+        const rise = ease('outBack', clamp(lt / (s.rise || 160), 0, 1)), a = (s.alpha || 1) * fadeInOut(k, .05, .45);
+        const flick = 1 + Math.sin(lt / 33 + j * 2) * .04;
+        drawSprite(ctx, s.tex, x, g.y, { h: Math.min(A.H * .98, h0) * rise * flick, px: .5, py: s.py || .97, alpha: a, blend: s.blend || 'lighter', sx: 1 + (1 - k) * .1 });
+      } });
+    });
   });
 })();

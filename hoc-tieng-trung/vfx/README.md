@@ -7,11 +7,12 @@ Hiệu ứng chiêu vẽ bằng **Canvas 2D** ngay trong sân đấu `#ar`: text
 | File | Vai trò |
 |---|---|
 | `vfx-engine.js` | Lõi: VFXManager (1 canvas, 1 vòng rAF, tự dừng khi rảnh), AssetManager (manifest, nạp lười theo nhân vật, lỗi không làm hỏng game), SpriteRenderer (pivot, hướng gốc, giữ tỷ lệ, blend), timeline theo thời gian thực, ParticleSystem (pool cố định), đường bay thẳng/Bezier, TrailSystem, phản ứng nhân vật/boss (Web Animations API), chất lượng Low/Medium/High |
-| `vfx-effects.js` | Primitive dùng chung: `glow`, `gather`, `burst`, `react`, `slash`, `impact`, `shockwave`, `flash`, `magicCircle`, `volley`, `bigProjectile` |
+| `vfx-effects.js` | Primitive dùng chung: `glow`, `gather`, `burst`, `react`, `slash`, `impact`, `shockwave`, `flash`, `magicCircle`, `volley`, `bigProjectile`, `pillar` |
 | `skills-sword.js` | Kiếm Tu (`kiem`): asset manifest + 2 chiêu (chỉ dữ liệu timeline) |
+| `skills-hoa.js` | Hỏa Tu (`hoa`): Liệt Diễm Hỏa Cầu + Phượng Hoàng Phần Thiên |
 | `vfx-hook.js` | Nối vào trận đấu hiện có (ghi đè `gUltPlay` khi gọi từ trận, nhân vật có skill VFX thì vẽ trong sân, không thì phát video như cũ) |
 | `vfx-preview.js` | Bảng thử hiệu ứng, chỉ nạp khi mở `index.html?vfx=1` |
-| `sword/*.webp` | Texture runtime Kiếm Tu (PNG gốc ở `tools/vfx/src/sword/`) |
+| `sword/*.webp`, `hoa/*.webp` | Texture runtime (PNG gốc ở `tools/vfx/src/<nhóm>/`) |
 
 Thứ tự nạp trong `index.html` (sau `ult-fx.js`): `vfx-engine.js` → `vfx-effects.js` → `skills-*.js` → `vfx-hook.js`.
 
@@ -26,9 +27,9 @@ Game vẫn tung chiêu ở **đúng mốc cũ** (`GULT_COMBO` = 5 câu đúng li
 
 ## Thêm nhân vật mới (ví dụ Lôi Tu, id `loi`)
 
-1. **Asset**: đặt PNG có alpha vào `tools/vfx/src/<nhóm>/` (ví dụ `tools/vfx/src/loi/`). 4–8 ảnh là đủ; dùng lại `sword_glow`, `sword_shock` nếu hợp màu.
-2. **Xử lý**: chép `tools/vfx/process_sword.py` thành `process_<nhóm>.py`, sửa `CFG` (cạnh dài runtime, chỉ thu nhỏ) và `POINTS` (chuôi/mũi hoặc đuôi/đầu đo bằng pixel trên ảnh gốc để có hướng gốc). Chạy `python tools/vfx/process_<nhóm>.py`: ra `vfx/<nhóm>/*.webp` và in kích thước, pivot, `nativeDeg`. Kiểm tra: không còn "khung sương" alpha thấp, không cắt mất mũi/viền sáng.
-3. **Chiêu**: tạo `vfx/skills-<nhóm>.js` theo mẫu `skills-sword.js`:
+1. **Asset**: đặt PNG có alpha vào `tools/vfx/src/<nhóm>/` (ví dụ `tools/vfx/src/loi/`). 4–8 ảnh là đủ. Nếu là 1 atlas 4×2: `python tools/vfx/split_atlas.py atlas.png tools/vfx/src/loi ten1 ... ten8` (tách theo mảng alpha, không cắt lưới cứng nên phần tràn sang ô bên vẫn giữ đúng chủ).
+2. **Xử lý**: thêm nhóm vào `GROUPS` trong `tools/vfx/process_vfx.py`: `CFG` (cạnh dài runtime, chỉ thu nhỏ), `GAMMA` (gọn quầng mờ), `POINTS` (đuôi/đầu đo bằng pixel trên ảnh gốc để có hướng gốc). Chạy `python tools/vfx/process_vfx.py <nhóm>`: ra `vfx/<nhóm>/*.webp` và in kích thước, pivot, `nativeDeg`. Kiểm tra: không còn "khung sương" alpha thấp, không cắt mất mũi/viền sáng.
+3. **Chiêu**: tạo `vfx/skills-<nhóm>.js` theo mẫu `skills-sword.js` / `skills-hoa.js`:
    ```js
    VFX.AssetManager.register('loi', { loi_bolt: { src: 'vfx/loi/bolt.webp', w: 256, h: 120, px: .5, py: .5, nativeDeg: 180, blend: 'lighter', cat: 'projectile' } /* ... */ });
    VFX.registerCharacter('loi', { group: 'loi',

@@ -33,7 +33,7 @@
 
   // dựng sân đấu thật trong #view (giống gDrawBattle nhưng không có câu hỏi / trận đấu)
   function mountArena() {
-    if (window.VFX_STANDALONE) { if (ST.boss && window.VFX_SWAP_BOSS) VFX_SWAP_BOSS(ST.boss); return $q('#ar'); }
+    if (window.VFX_STANDALONE) { if (ST.boss && window.VFX_SWAP_BOSS) VFX_SWAP_BOSS(ST.boss); if (window.VFX_SWAP_CHAR) VFX_SWAP_CHAR(ST.char); return $q('#ar'); }
     const view = document.getElementById('view'); if (!view || typeof gArenaHTML !== 'function') return null;
     try { if (typeof gLeave === 'function') gLeave(); } catch (e) {}
     const bid = curBoss(), bs = bossList().find(b => b.id === bid);
@@ -45,10 +45,10 @@
   function panelHTML() {
     const chars = Object.keys(V.chars), bosses = bossList(), b = curBoss();
     const q = V.q, f = V.flags;
-    return `<div class="vfxp"><h4>🧪 VFX Preview · nhân vật: ${ST.char}</h4>
+    return `<div class="vfxp"><h4>🧪 VFX Preview · ${V.chars[ST.char].label || ST.char}</h4>
   <div class="r"><button class="big" data-a="normal">Test Skill 5 · ${V.chars[ST.char].normal.skillName}</button><button class="big u" data-a="ultimate">Test Skill 10 · ${V.chars[ST.char].ultimate.skillName}</button></div>
   <div class="r"><button data-a="replay">↻ Replay</button><button data-a="clear">✕ Clear Effects</button>
-    ${chars.length > 1 ? `<select id="vfxp-ch">${chars.map(c => `<option ${c === ST.char ? 'selected' : ''}>${c}</option>`).join('')}</select>` : ''}
+    ${chars.length > 1 ? `<select id="vfxp-ch">${chars.map(c => `<option value="${c}" ${c === ST.char ? 'selected' : ''}>${V.chars[c].label || c}</option>`).join('')}</select>` : ''}
     ${bosses.length ? `<select id="vfxp-boss">${bosses.map(x => `<option value="${x.id}" ${x.id === b ? 'selected' : ''}>${x.n}</option>`).join('')}</select>` : ''}</div>
   <div class="r"><small>Tốc độ</small>${[.25, .5, 1, 2].map(s => `<button data-sp="${s}" class="${s === ST.speed ? 'on' : ''}">${s}x</button>`).join('')}</div>
   <div class="r"><small>Chất lượng</small>${['low', 'medium', 'high'].map(k => `<button data-q="${k}" class="${k === q ? 'on' : ''}">${{ low: 'Low', medium: 'Medium', high: 'High' }[k]}</button>`).join('')}</div>
@@ -99,6 +99,7 @@
   function render() { const p = $q('#vfxp-panel'); if (!p) return; p.innerHTML = panelHTML(); bind(p); stats(); }
   function open() {
     addCss(); V.stopAll();
+    if (!ST.picked) { ST.picked = 1; try { const c = typeof S !== 'undefined' && S && S.hero && S.hero.char; if (c && V.chars[c]) ST.char = c; } catch (e) {} }
     if (!mountArena()) return;
     V.preload(ST.char);
     render();

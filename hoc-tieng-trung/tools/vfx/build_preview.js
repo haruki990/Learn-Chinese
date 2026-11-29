@@ -12,8 +12,12 @@ global.window = {}; const data = rd('rpg-data.js').replace(/^const GBOSS/m, 'glo
 eval(data.slice(0, data.indexOf('];', data.indexOf('global.GBOSS')) + 2));
 const bosses = GBOSS.filter(b => fs.existsSync('bg/' + b.id + '.webp') && fs.existsSync('bosses/' + b.id + '.webp'));
 const BIMG = {}; bosses.forEach(b => BIMG[b.id] = { bg: b64('bg/' + b.id + '.webp'), img: b64('bosses/' + b.id + '.webp'), c: GBGC[b.id] || '#0d0c12', n: b.n });
-const swordSrc = rd('vfx/skills-sword.js'), ASSETS = {};
-for (const m of swordSrc.matchAll(/(\w+): \{ src: '([^']+)'/g)) ASSETS[m[1]] = b64(m[2]);
+const skillFiles = fs.readdirSync('vfx').filter(f => /^skills-.*\.js$/.test(f)).sort((a, b) => (a === 'skills-sword.js' ? -1 : b === 'skills-sword.js' ? 1 : a < b ? -1 : 1));
+const skillSrc = skillFiles.map(f => rd('vfx/' + f)), ASSETS = {}, CHARS = {};
+for (const src of skillSrc) {
+  for (const m of src.matchAll(/(\w+): \{ src: '([^']+)'/g)) ASSETS[m[1]] = b64(m[2]);
+  for (const m of src.matchAll(/registerCharacter\('(\w+)'/g)) CHARS[m[1]] = b64('chars/' + m[1] + '_card.webp');
+}
 const b0 = bosses[0].id;
 const head = FRAG ? '' : '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
 const html = `${head}<title>VFX Preview Kiếm Tu</title><meta name="claude:viewport-fit-sides" content="cover">
@@ -29,7 +33,7 @@ ${GAR_CSS}
 </style>${FRAG ? '' : '</head><body>'}<div class="wrap">
 <div class="gbs" id="gbs" style="--gbg:url('${BIMG[b0].bg}');--gbc:${BIMG[b0].c}"><div class="card" style="padding:10px">
 <div class="ar" id="ar"><div class="ar-u ar-b" id="ar-b"><div class="ar-sh"></div><div class="ar-i"><img id="vp-boss" src="${BIMG[b0].img}" alt=""></div></div>
-<div class="ar-u ar-p" id="ar-p"><div class="ar-sh"></div><div class="ar-i"><img src="${b64('chars/' + CH + '_card.webp')}" alt=""></div></div></div>
+<div class="ar-u ar-p" id="ar-p"><div class="ar-sh"></div><div class="ar-i"><img id="vp-char" src="${CHARS[CH]}" alt=""></div></div></div>
 <div style="text-align:left;margin-top:6px"><b id="vp-bn">${BIMG[b0].n}</b> <span class="mut">· xem thử hiệu ứng, không phải trận thật</span><div class="bar" style="height:14px"><i style="width:72%;background:#d0402f"></i></div></div></div>
 <div id="vfxp-panel"></div></div></div>
 <script>
@@ -39,11 +43,13 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function gUltPlay() { return Promise.resolve(); }
 ${gArReplaySrc}
 ${gArSpawnSrc}
+const CIMG = ${JSON.stringify(CHARS)};
+window.VFX_SWAP_CHAR = id => { const im = document.getElementById('vp-char'); if (CIMG[id] && im.src !== CIMG[id]) im.src = CIMG[id]; };
 window.VFX_SWAP_BOSS = id => { const B = BIMG[id], g = document.getElementById('gbs'); g.style.setProperty('--gbg', "url('" + B.bg + "')"); g.style.setProperty('--gbc', B.c); document.getElementById('vp-boss').src = B.img; document.getElementById('vp-bn').textContent = GBOSS.find(b => b.id === id).n; };
 </script>
 <script>${rd('vfx/vfx-engine.js')}</script>
 <script>${rd('vfx/vfx-effects.js')}</script>
-<script>${swordSrc}</script>
+${skillSrc.map(x => '<script>' + x + '</script>').join('\n')}
 <script>(function(){const A=${JSON.stringify(ASSETS)};for(const k in A){VFX.AssetManager.manifest[k].src=A[k];}})();</script>
 <script>${rd('vfx/vfx-hook.js')}</script>
 <script>${rd('vfx/vfx-preview.js')}</script>
