@@ -121,6 +121,7 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <button data-t="hero">🧙 Tu tiên</button>
 <button data-t="fight">⚔️ Chiến đấu</button>
 <button data-t="reward">🎁 Thưởng</button>
+<button data-t="rank">🏆 Thiên Kiêu</button>
 <button data-t="words">Từ vựng</button>
 </nav>
 <div id="view"></div>
@@ -2717,7 +2718,7 @@ function render() {
   if (typeof gLeave === 'function') gLeave();
   view.onclick = null;
   if (!S.level && (tab === 'home' || tab === 'practice' || tab === 'review')) { vLevelPick(); header(); return; }
-  ({ home: vHome, review: vReview, practice: vPractice, hero: vHero, fight: vFight, reward: vReward, words: vWords })[tab]();
+  ({ home: vHome, review: vReview, practice: vPractice, hero: vHero, fight: vFight, reward: vReward, words: vWords, rank: () => typeof vRank === 'function' ? vRank() : vHome() })[tab]();
   header();
 }
 const lw = L => S.words.filter(w => w.l === L);
@@ -3211,6 +3212,7 @@ if (S.refunded) { toast('Đã hoàn ' + S.refunded + ' 💎 cho đồ trang ph�
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="cloud.js?v=20261129f"></script>
 <script src="sect.js?v=20261129y"></script>
+<script src="rank.js?v=20261129a"></script>
 <script src="pvp.js?v=20261129pv"></script>
 </body>
 </html>
