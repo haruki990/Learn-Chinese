@@ -455,7 +455,8 @@ function gStartBattle(overRi) {
   if (W.dead) return toast(X ? 'Quái vượt cấp này đã bị hạ tuần này.' : 'Quái tuần này đã bị hạ. Hãy chờ tuần sau!');
   if (X) S.wx.r[X.ri] = X;
   if (gCD() > 0) return toast('Chưa hồi sức: còn ' + gFmt(gCD()));
-  const st = gStats(), t = GCFG.battleSec + (st.fx.swift || 0);
+  const st = gStats(), pt = typeof itemOf === 'function' && S.equip ? itemOf(S.equip.pet) : null; // Côn Bằng: thêm giây mỗi trận
+  const t = GCFG.battleSec + (st.fx.swift || 0) + (pt && pt.sp && pt.sp.k === 'time' ? pt.sp.v : 0);
   GB = { W: X || null, mu: null, st, pmax: st.hp, php: st.hp, endAt: Date.now() + t * 1000, total: t, correct: 0, wrong: 0, dmg: 0, poison: 0, combo: 0, over: false, locked: false, drops: [], q: null, log: '' };
   const pet = typeof itemOf === 'function' && S.equip ? itemOf(S.equip.pet) : null;
   GB.psp = pet && pet.sp ? pet.sp : null; GB.shield = 0; GB.revived = false;
@@ -634,6 +635,10 @@ function gAnswer(i) {
       if (dragon && Math.random() * 100 < dragon.v) { const uh2 = gHit(), ud2 = Math.round((uh2.miss ? Math.max(1, GB.st.atk * GB.mu.dmg - W.def * .5) : uh2.dmg) * GULT_MULT * (window.fxUltMul ? fxUltMul() : 1)); total += ud2; GB.ult2 = ud2; log = `🐉 <b>Song Long</b>: tuyệt kỹ lần 2 thêm ${ud2} sát thương<br>` + log; }
       total += ud; ult = ue; ultDmg = ud; log = ((window.vfxSkillLog && vfxSkillLog(GB.combo, window.fxUltCombo ? fxUltCombo() : GULT_COMBO, ud)) || `🌟 <b>Chiêu cuối ${GULT[ue].h} ${esc(GULT[ue].n)}</b>: ${ud} sát thương<br>`) + log;
     }
+    const sun = gPetSp('sun'); // Kim Ô: thiêu đốt thêm
+    if (sun && total && Math.random() * 100 < sun.v) { const sd = Math.max(1, Math.round(total * sun.p / 100)); total += sd; log += ` · ☀️ Liệt Nhật +${sd}`; }
+    const heal = gPetSp('heal'); // Thanh Loan: hồi máu mỗi câu đúng
+    if (heal && GB.php < GB.pmax) { const hl = Math.min(GB.pmax - GB.php, Math.round(GB.pmax * heal.v / 100)); GB.php += hl; if (hl) log += ` · 🦚 hồi ${hl} HP`; }
     if (total && !ult) gArenaFx('atk', { dmg: total, crit: h.crit });
     if (total) {
       W.hp = Math.max(0, W.hp - total); W.dmg += total; GB.dmg += total;
