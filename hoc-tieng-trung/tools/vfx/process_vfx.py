@@ -1,5 +1,5 @@
 """Xử lý asset VFX của một nhân vật: PNG gốc (tools/vfx/src/<nhóm>) -> WebP runtime (vfx/<nhóm>).
-Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
+Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
 
 Mỗi ảnh:
  1. Bỏ lớp "sương" alpha rất thấp (alpha 2..14 phủ cả ảnh, tạo khung vuông mờ khi vẽ chế độ lighter).
@@ -65,6 +65,23 @@ GROUPS = {
              'pressure_burst': (330, 10, 0, 80), 'wind_ring': (320, 10, 0, 78), 'wind_trail': (300, 10, 0, 80), 'wind_orb': (260, 10, 0, 80)},
         GAMMA={'wind_trail': 1.3}, HAZE=36, DESAT=(.12, .18, 170),
         POINTS={'wind_blade': {'tail': (400, 80), 'tip': (60, 220)}, 'wind_trail': {'tail': (450, 118), 'tip': (25, 218)}}),
+    'hon': dict(  # khói u minh xám tím mờ phủ quanh: HAZE + DESAT. 'claw' = vuốt lấy từ atlas Độc, đổi màu sang tím (atlas Hồn không có quỷ trảo)
+        CFG={'skull_orb': (280, 8, 0, 80), 'soul_burst': (330, 8, 0, 80), 'ghost_spirits': (420, 8, 0, 80), 'altar': (360, 8, 0, 80),
+             'vortex': (330, 8, 0, 80), 'soul_trail': (300, 8, 0, 80), 'magic_circle': (420, 8, 0, 78), 'soul_flame': (240, 8, 0, 80),
+             'claw': (340, 8, 0, 80)},
+        GAMMA={'soul_trail': 1.4, 'ghost_spirits': 1.15}, HAZE=30, DESAT=(.12, .18, 170),
+        SRCMAP={'claw': ('doc', 'fang_slash')}, HUE={'claw': .76},
+        POINTS={'soul_trail': {'tail': (434, 70), 'tip': (34, 298)}, 'claw': {'tail': (400, 40), 'tip': (90, 400)}}),
+    'quang': dict(  # quầng vàng kem mờ phủ quanh: HAZE cao
+        CFG={'light_orb': (280, 8, 0, 82), 'light_burst': (330, 8, 0, 80), 'light_trail': (300, 8, 0, 80), 'sigil': (380, 8, 0, 80),
+             'swirl': (320, 8, 0, 80), 'light_lance': (300, 8, 0, 82), 'magic_circle': (420, 8, 0, 78), 'halo': (300, 8, 0, 80)},
+        GAMMA={'light_trail': 1.3, 'light_lance': 1.2}, HAZE=40, DESAT=(.1, .15, 150),
+        POINTS={'light_trail': {'tail': (444, 57), 'tip': (34, 337)}, 'light_lance': {'tail': (448, 117), 'tip': (36, 302)}}),
+    'doc': dict(
+        CFG={'poison_orb': (300, 8, 0, 80), 'serpent': (420, 8, 0, 80), 'fang_slash': (340, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'splash': (330, 8, 0, 80), 'pool': (340, 8, 0, 78), 'smoke_trail': (300, 8, 0, 80), 'skull_cloud': (320, 8, 0, 80)},
+        GAMMA={'smoke_trail': 1.2}, HAZE=20,
+        POINTS={'poison_orb': {'tail': (440, 44), 'tip': (155, 254)}, 'smoke_trail': {'tail': (439, 64), 'tip': (37, 284)}}),
 }
 CFG, GAMMA, POINTS = GROUPS[GROUP]['CFG'], GROUPS[GROUP]['GAMMA'], GROUPS[GROUP]['POINTS']
 HAZE = GROUPS[GROUP].get('HAZE', 14)
@@ -77,7 +94,12 @@ def smooth(x):
 
 def process(name):
     long_edge, fe, fb, q = CFG[name]
-    im = Image.open(os.path.join(SRC, name + '.png')).convert('RGBA')
+    sg, sn = GROUPS[GROUP].get('SRCMAP', {}).get(name, (GROUP, name))
+    im = Image.open(os.path.join(HERE, 'src', sg, sn + '.png')).convert('RGBA')
+    hue = GROUPS[GROUP].get('HUE', {}).get(name)
+    if hue is not None:  # đổi sắc độ (giữ độ sáng, alpha) để dùng lại hình từ nhóm khác
+        al0 = im.getchannel('A'); h, sat, v = im.convert('RGB').convert('HSV').split()
+        h = h.point(lambda _: int(hue * 255)); im = Image.merge('HSV', (h, sat, v)).convert('RGB').convert('RGBA'); im.putalpha(al0)
     a = np.array(im).astype(np.float32)
     al = a[:, :, 3]
     D = GROUPS[GROUP].get('DESAT')

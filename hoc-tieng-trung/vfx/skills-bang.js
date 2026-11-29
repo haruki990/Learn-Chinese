@@ -11,6 +11,7 @@
   V.AssetManager.register('bang', {
     // băng thương: mũi nhọn bên trái, đuôi sương phải-trên
     bang_spear: { src: 'vfx/bang/ice_spear.webp', w: 300, h: 127, px: .014, py: .705, nativeDeg: 167.4, tail: [.966, .205], tip: [.014, .705], blend: 'source-over', cat: 'projectile' },
+    // sói băng nhìn sang trái, dùng trong chiêu cuối (vồ vào boss)
     bang_wolf: { src: 'vfx/bang/frost_wolf.webp', w: 420, h: 269, nativeDeg: 180, blend: 'source-over', cat: 'summon' },
     bang_pillar: { src: 'vfx/bang/ice_pillar.webp', w: 337, h: 340, py: .97, nativeDeg: -90, blend: 'source-over', cat: 'impact' },
     bang_circle: { src: 'vfx/bang/magic_circle.webp', w: 414, h: 398, blend: 'lighter', cat: 'ground' },
@@ -54,12 +55,18 @@
           summonAt: 250, stagger: 35, launchAt: 760, interval: [40, 60], launchWindow: 480, travel: [240, 300], size: .32,
           center: 'casterCenter', centerOff: [-.6, -.25], rx: .5, ry: .45, arc: [130, 300], hitSize: .32, merge: 60, glowColor: IB, lineColor: WH, colors: ICE },
         { at: 760, fx: 'react', who: 'caster', type: 'cast', amp: .04, dur: 300 },
+        // sói băng lao ra từ băng trận, vồ vào mục tiêu
+        { at: 1000, fx: 'glow', tex: 'bang_circle', attach: 'casterCenter', off: [-.55, .05], s0: .2, s1: .7, dur: 360, flat: .5, spin: 2, fin: .3, fout: .5, alpha: .7 },
+        { at: 1020, fx: 'bigProjectile', tex: 'bang_wolf', trail: 'bang_trail', glow: 'bang_bloom', from: 'casterCenter', off: [-.6, .05], to: 'targetCenter', size: 1.05, appear: 200, hold: 130, travel: 320, arc: .3, bob: .02, ease: 'in', pivot: 'center', tipGlow: false, trailLen: .45, trailW: .55 },
+        { at: 1670, fx: 'flash', r: .5, dur: 130, alpha: .3, color: LB },
+        { at: 1670, fx: 'burst', impact: true, unit: 'target', count: 18, kinds: ['shard', 'diamond', 'dot'], colors: ICE, speed: [1, 2.8], life: [300, 520], dir: 'attack', cone: 2, g: 3, drag: .03, jitter: .06 },
+        { at: 1670, fx: 'react', who: 'target', type: 'hit', amp: 6, dur: 180 },
         // trụ băng mọc bao quanh mục tiêu
-        { at: 1400, fx: 'pillar', tex: 'bang_pillar', offs: [[-.6, 0], [.6, 60], [-.95, 130], [.25, 190]], h: .85, rise: 200, dur: 950, blend: 'source-over' },
-        { at: 1400, fx: 'burst', impact: true, unit: 'target', attach: 'targetGround', count: 14, kinds: ['shard', 'diamond'], colors: ICE, speed: [.8, 2], life: [300, 500], dir: -Math.PI / 2, cone: 2.2, g: 3 },
+        { at: 1680, fx: 'pillar', tex: 'bang_pillar', offs: [[-.6, 0], [.6, 60], [-.95, 130], [.25, 190]], h: .85, rise: 180, dur: 700, blend: 'source-over' },
+        { at: 1680, fx: 'burst', impact: true, unit: 'target', attach: 'targetGround', count: 14, kinds: ['shard', 'diamond'], colors: ICE, speed: [.8, 2], life: [300, 500], dir: -Math.PI / 2, cone: 2.2, g: 3 },
         // hoa băng khổng lồ nở rộ
-        { at: 1700, fx: 'pillar', tex: 'bang_bloom', offs: [[0, 0]], h: 1.3, rise: 320, dur: 520, alpha: .9, py: .95 },
-        { at: 1700, fx: 'glow', tex: 'bang_circle', attach: 'targetGround', unit: 'target', s0: .4, s1: 1.3, dur: 520, flat: .3, spin: 1, fin: .3, fout: .4, alpha: .8 },
+        { at: 1800, fx: 'pillar', tex: 'bang_bloom', offs: [[0, 0]], h: 1.3, rise: 260, dur: 420, alpha: .9, py: .95 },
+        { at: 1800, fx: 'glow', tex: 'bang_circle', attach: 'targetGround', unit: 'target', s0: .4, s1: 1.3, dur: 420, flat: .3, spin: 1, fin: .3, fout: .4, alpha: .8 },
         // nổ tinh thể + hàn khí lan rộng
         { at: 2100, event: 'impact' },
         { at: 2100, fx: 'flash', r: .95, dur: 230, alpha: .45, color: LB },

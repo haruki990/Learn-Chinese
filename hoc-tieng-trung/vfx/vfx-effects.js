@@ -315,4 +315,64 @@
       } });
     }
   });
+
+  // ---------- cột sáng dọc (thánh quang / thiên lôi): procedural, lan từ trên xuống rồi tan ----------
+  // s: attach (targetGround), w (× bề rộng boss), dur, rise (ms để chạm đất), color, core
+  R('beam', (inst, s) => {
+    const A = inst.A, g = at(inst, s.attach || 'targetGround', s.off), W0 = (s.w || .6) * A.target.w, col = s.color || '#FFD66B', core = s.core || '#FFFFFF';
+    V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO[s.prio || 'impact'], draw(ctx, k, lt) {
+      const reach = ease('outCubic', lt / (s.rise || 140)), top = 0, bot = lerp(top, g.y, reach);
+      const a = (s.alpha || 1) * fadeInOut(k, .02, .5), w = W0 * (1 + Math.sin(lt / 28) * .05) * (k < .15 ? lerp(.4, 1.15, k / .15) : lerp(1.15, .5, (k - .15) / .85));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const [ww, c, aa] of [[w * 1.6, col, .25], [w, col, .55], [w * .38, core, .95]]) {
+        const gr = ctx.createLinearGradient(g.x - ww / 2, 0, g.x + ww / 2, 0);
+        gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = a * aa; ctx.fillStyle = gr; ctx.fillRect(g.x - ww / 2, top, ww, bot - top);
+      }
+      if (inst.flags.glow) drawGlowDot(ctx, col, g.x, bot, w * 1.1, a * .8);
+      ctx.restore();
+    } });
+  });
+
+  // ---------- tia sáng xuyên tâm (nổ thánh quang): tam giác nhọn toả ra, xoay nhẹ ----------
+  // s: attach, count, len (× targetH), width (rad), dur, colors
+  R('rays', (inst, s) => {
+    if (!inst.flags.impact) return;
+    const A = inst.A, c = at(inst, s.attach || 'targetCenter', s.off), u = A.targetH, n = s.count || 12, cols = s.colors || ['#FFF6D0'];
+    const rays = Array.from({ length: n }, (_, i) => ({ a: (i / n) * Math.PI * 2 + rnd(-.15, .15), L: rnd(.55, 1) * (s.len || 1) * u, w: (s.width || .07) * rnd(.6, 1.3), c: cols[i % cols.length] }));
+    V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO.flash, draw(ctx, k) {
+      const grow = ease('outExpo', k), a = (s.alpha || 1) * fadeInOut(k, .03, .6), rot = k * (s.spin || .25);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const r of rays) {
+        const ang = r.a + rot, L = r.L * grow, x1 = c.x + Math.cos(ang) * L, y1 = c.y + Math.sin(ang) * L * (s.flat || .8);
+        const gr = ctx.createLinearGradient(c.x, c.y, x1, y1); gr.addColorStop(0, r.c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gr; ctx.globalAlpha = a;
+        ctx.beginPath(); ctx.moveTo(c.x + Math.cos(ang - r.w) * u * .05, c.y + Math.sin(ang - r.w) * u * .05); ctx.lineTo(x1, y1);
+        ctx.lineTo(c.x + Math.cos(ang + r.w) * u * .05, c.y + Math.sin(ang + r.w) * u * .05); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    } });
+  });
+
+  // ---------- bọt khí sủi lên rồi vỡ (vũng độc, đầm lầy) ----------
+  // s: attach (targetGround), rx (× bề rộng boss), ry (× targetH), count, dur, size (× targetH), colors
+  R('bubbles', (inst, s) => {
+    if (!inst.flags.particles) return;
+    const A = inst.A, g = at(inst, s.attach || 'targetGround', s.off), u = A.targetH, n = Math.round((s.count || 16) * (inst.Q.particles / 60)), cols = s.colors || ['#B8F03A'];
+    const bs = Array.from({ length: n }, () => {
+      const ang = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random());
+      return { x: g.x + Math.cos(ang) * r * (s.rx || .5) * A.target.w, y: g.y + Math.sin(ang) * r * (s.ry || .08) * u, t0: rnd(0, s.dur * .75), life: rnd(220, 420), r: rnd(.4, 1) * (s.size || .045) * u, rise: rnd(.05, .18) * u, c: cols[Math.floor(Math.random() * cols.length)] };
+    });
+    V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO.particles, draw(ctx, _k, lt) {
+      ctx.save(); ctx.lineWidth = Math.max(1, u * .006);
+      for (const b of bs) {
+        const t = (lt - b.t0) / b.life; if (t < 0 || t > 1) continue;
+        const pop = t > .8 ? (t - .8) / .2 : 0, rr = b.r * (t < .8 ? ease('outCubic', t / .8) : 1 + pop * .8), y = b.y - b.rise * ease('outCubic', Math.min(1, t / .8));
+        ctx.globalAlpha = (s.alpha || .9) * (1 - pop); ctx.strokeStyle = b.c; ctx.fillStyle = b.c;
+        ctx.beginPath(); ctx.arc(b.x, y, rr, 0, Math.PI * 2); ctx.globalAlpha *= .25; ctx.fill(); ctx.globalAlpha = (s.alpha || .9) * (1 - pop); ctx.stroke();
+        if (!pop) { ctx.globalAlpha *= .8; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(b.x - rr * .35, y - rr * .35, rr * .22, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.restore();
+    } });
+  });
 })();
