@@ -1,5 +1,5 @@
 """Xử lý asset VFX của một nhân vật: PNG gốc (tools/vfx/src/<nhóm>) -> WebP runtime (vfx/<nhóm>).
-Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc, khong, thoi, kimcuong, dan, khi, tran. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
+Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc, khong, thoi, kimcuong, dan, khi, tran, thu, am, co. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
 
 Mỗi ảnh:
  1. Bỏ lớp "sương" alpha rất thấp (alpha 2..14 phủ cả ảnh, tạo khung vuông mờ khi vẽ chế độ lighter).
@@ -113,6 +113,22 @@ GROUPS = {
              'layered_circle': (420, 8, 0, 78), 'pillar': (340, 8, 0, 80), 'rune_burst': (330, 8, 0, 80), 'ring': (320, 8, 0, 78)},
         GAMMA={}, HAZE=30, DESAT=(.12, .18, 170),
         POINTS={}),
+    'thu': dict(  # quầng cam kem dày: tách --thr=110, HAZE cao + DESAT
+        CFG={'fox': (320, 8, 0, 82), 'tiger': (380, 8, 0, 82), 'claw': (320, 8, 0, 80), 'summon_circle': (420, 8, 0, 78),
+             'burst': (330, 8, 0, 80), 'ring': (320, 8, 0, 78), 'trail': (300, 8, 0, 80), 'beast_orb': (280, 8, 0, 80)},
+        GAMMA={'trail': 1.2}, HAZE=40, DESAT=(.1, .15, 150),
+        POINTS={'fox': {'tail': (440, 160), 'tip': (25, 215)}, 'trail': {'tail': (450, 110), 'tip': (32, 145)}}),
+    'am': dict(  # sương tím hồng: tách --thr=100, HAZE + DESAT
+        CFG={'guqin': (340, 8, 0, 82), 'blades': (300, 8, 0, 80), 'notes': (320, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'sound_waves': (330, 8, 0, 80), 'burst': (330, 8, 0, 80), 'petal_trail': (280, 8, 0, 80), 'sonic_cone': (320, 8, 0, 80),
+             'blade': (240, 8, 0, 82)},  # 1 lưỡi âm nhận tách từ blades.png
+        GAMMA={'petal_trail': 1.2}, HAZE=35, DESAT=(.12, .18, 170),
+        POINTS={'blades': {'tail': (380, 40), 'tip': (60, 290)}, 'blade': {'tail': (347, 22), 'tip': (20, 272)}, 'sonic_cone': {'tail': (573, 175), 'tip': (140, 228)}}),
+    'co': dict(  # cổ trùng giáp tinh thể, huyết sắc (không khói xanh)
+        CFG={'beetle': (300, 8, 0, 82), 'queen': (380, 8, 0, 82), 'swarm': (320, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'crystals': (330, 8, 0, 80), 'crystal_burst': (330, 8, 0, 80), 'swarm_field': (340, 8, 0, 80), 'trail': (300, 8, 0, 80)},
+        GAMMA={'trail': 1.2}, HAZE=25,
+        POINTS={'trail': {'tail': (410, 40), 'tip': (40, 413)}}),
 }
 CFG, GAMMA, POINTS = GROUPS[GROUP]['CFG'], GROUPS[GROUP]['GAMMA'], GROUPS[GROUP]['POINTS']
 HAZE = GROUPS[GROUP].get('HAZE', 14)

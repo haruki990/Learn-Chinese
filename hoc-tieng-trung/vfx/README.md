@@ -25,6 +25,9 @@ Hiệu ứng chiêu vẽ bằng **Canvas 2D** ngay trong sân đấu `#ar`: text
 | `skills-dan.js` | Đan Tu (`dan`): Ngọc Diễm Linh Đan + Cửu Chuyển Đan Lô |
 | `skills-khi.js` | Khí Tu (`khi`): Thiên Công Phi Luân + Thiên Công Cự Chùy (cự chùy xoay quanh cán) |
 | `skills-tran.js` | Trận Pháp Sư (`tran`): Bát Quái Linh Kích + Cửu Cung Phong Thiên Trận (trận bàn nối dây) |
+| `skills-thu.js` | Thú Tu (`thu`): Linh Hồ Phi Kích + Vạn Thú Bôn Đằng |
+| `skills-am.js` | Âm Tu (`am`): Thiên Âm Phi Nhận + Cửu Thiên Tiên Khúc (`am_blade` = 1 lưỡi tách từ ảnh 3 lưỡi) |
+| `skills-co.js` | Cổ Tu (`co`): Huyết Cổ Phi Tập + Vạn Cổ Phệ Linh |
 | `vfx-hook.js` | Nối vào trận đấu hiện có (ghi đè `gUltPlay` khi gọi từ trận, nhân vật có skill VFX thì vẽ trong sân, không thì phát video như cũ) |
 | `vfx-preview.js` | Bảng thử hiệu ứng, chỉ nạp khi mở `index.html?vfx=1` |
 | `<nhóm>/*.webp` | Texture runtime, mỗi nhân vật 8 ảnh (PNG gốc ở `tools/vfx/src/<nhóm>/`, atlas gốc `_atlas.png`) |
