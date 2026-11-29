@@ -128,7 +128,8 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 </div>
 <div id="toast"></div>
 
-<script src="audio-data.js"></script>
+<!-- audio-data.js (34MB, mp3 nhúng base64) chỉ cần khi mở file trực tiếp; trên web chỉ nạp audio-list.js (đường dẫn audio/*.mp3) -->
+<script>document.write('<script src="' + (location.protocol === 'file:' ? 'audio-data.js' : 'audio-list.js?v=20261129a') + '"><\/script>');</script>
 <script src="avatars-data.js"></script>
 <script src="game-data.js"></script>
 <script src="rpg-data.js?v=20261129f"></script>
@@ -2581,25 +2582,18 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.random() * a.length | 0];
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ü/g, 'u').replace(/v/g, 'u').replace(/[\d\s'’\-]/g, '').toLowerCase();
-let _au = null;
+// Đọc từ: theo Thiết lập giọng đọc (voice.js). Dự phòng nếu voice.js chưa nạp.
 function speak(w) {
-  const t = w.h;
-  if (/^s\d+$/.test(w.id)) {
-    const src = (window.AUDIO && window.AUDIO[w.id]) || ('audio/' + w.id + '.mp3');
-    if (_au) _au.pause();
-    _au = new Audio(src);
-    _au.play().catch(err => { console.warn('Audio lỗi:', err); speakTTS(t); });
-    return;
-  }
-  speakTTS(t);
+  if (window.vSpeak) return vSpeak(w);
+  if (/^s\d+$/.test(w.id)) { new Audio('audio/' + w.id + '.mp3').play().catch(() => speakTTS(w.h)); return; }
+  speakTTS(w.h);
 }
 function speakTTS(t) {
+  if (window.vSpeakText) return vSpeakText(t);
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t);
   u.lang = 'zh-CN'; u.rate = 0.85;
-  const v = speechSynthesis.getVoices().find(v => /zh[-_]CN|zh-Hans/i.test(v.lang));
-  if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
 let toastT;
@@ -3214,5 +3208,6 @@ if (S.refunded) { toast('Đã hoàn ' + S.refunded + ' 💎 cho đồ trang ph�
 <script src="sect.js?v=20261129y"></script>
 <script src="rank.js?v=20261129a"></script>
 <script src="pvp.js?v=20261129pv"></script>
+<script src="voice.js?v=20261129a"></script>
 </body>
 </html>
