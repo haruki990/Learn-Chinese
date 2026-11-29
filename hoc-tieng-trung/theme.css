@@ -71,9 +71,6 @@ nav button.on::after{content:'';position:absolute;left:50%;bottom:-6px;width:9px
 .item button.buy{color:#2b1d05;border-color:var(--gold);background:linear-gradient(180deg,var(--gold2),var(--gold));font-weight:600}
 .item button.use{color:#fff;border-color:var(--jade);background:linear-gradient(180deg,var(--jade2),var(--jade));font-weight:600}
 .item .pv{border-color:var(--goldl)}
-.opt{border-color:var(--goldl);background:linear-gradient(90deg,rgba(176,125,34,.08),transparent 30%),var(--card);box-shadow:var(--shd)}
-.opt:hover{border-color:var(--gold)}
-.kn{background:var(--card2);border:1px solid var(--goldl);color:var(--gold)}
 input,select{border-color:var(--goldl);background:var(--card)}
 input:focus,select:focus{outline:2px solid var(--gold2);outline-offset:1px}
 
@@ -100,3 +97,23 @@ td,th{border-bottom-color:var(--goldl)}
 /* Tiên Phủ: tab danh mục + tiêu đề nhóm linh thú */
 .shop-tabs{flex-wrap:wrap}
 .shop-grp{text-align:left;font-weight:700;margin:12px 2px 4px;color:var(--cin,var(--ac));border-bottom:1px solid var(--goldl,var(--bd));padding-bottom:3px}
+
+/* ---- khung đề bài (.qz) + đáp án (.opt): phẳng, chữ rõ, không hoa văn/bóng/ánh vàng.
+   Hoa văn tu tiên chỉ giữ ở giao diện ngoài (tiêu đề, tab, thẻ thường, nút). Trận boss/PvP chỉnh thêm trong GAR_CSS (rpg.js). ---- */
+:root{--qz-bg:#fffdf8;--qz-bd:rgba(60,45,25,.16);--qz-bd2:rgba(60,45,25,.34);--qz-kn:rgba(60,45,25,.07)}
+@media(prefers-color-scheme:dark){:root{--qz-bg:#1d1b24;--qz-bd:rgba(255,255,255,.12);--qz-bd2:rgba(255,255,255,.3);--qz-kn:rgba(255,255,255,.08)}}
+.card.qz{background:var(--qz-bg);border:1px solid var(--qz-bd);box-shadow:none;border-radius:12px}
+.card.qz h3::after{display:none}
+.opt{position:relative;text-align:left;padding-right:34px;background:var(--qz-bg);border:1px solid var(--qz-bd);border-radius:10px;box-shadow:none;color:var(--tx);transition:border-color .12s,background-color .12s}
+.opt>br{display:none}
+.opt .pyn{margin-left:8px;vertical-align:2px}
+.opt:hover{border-color:var(--qz-bd2)}
+.opt:focus-visible{outline:2px solid var(--qz-bd2);outline-offset:1px}
+.kn{background:var(--qz-kn);border:0;color:var(--mut);margin-right:12px}
+/* đúng/sai: chỉ tô nhạt + viền, chữ vẫn màu thường */
+.opt.ok{background:color-mix(in srgb,var(--ac2) 13%,var(--qz-bg));border-color:var(--ac2);color:var(--tx)}
+.opt.no{background:color-mix(in srgb,var(--bad) 11%,var(--qz-bg));border-color:var(--bad);color:var(--tx)}
+.opt.ok .kn{background:var(--ac2);color:#fff}.opt.no .kn{background:var(--bad);color:#fff}
+.opt.ok .pyn,.opt.no .pyn{color:var(--ac)}
+.opt.ok::after,.opt.no::after{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-weight:700}
+.opt.ok::after{content:'✓';color:var(--ac2)}.opt.no::after{content:'✗';color:var(--bad)}
