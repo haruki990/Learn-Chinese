@@ -170,3 +170,11 @@ Thiên Nhãn Phù 💎60 (sáng đáp án đúng), Phá Vọng Phù 💎30 (xóa
 - Firestore `auction/{yyyy-mm-dd}`; Rules cần khối `match /auction/{wk}` (bản đầy đủ: project files `dau-gia-tong-mon/firestore-rules-v2.txt`). Rules chặn ghi danh sau giờ bắt đầu theo giờ máy chủ.
 - Tông môn cũng chuyển sang tab Tu tiên (nút 🏯 Tông môn; tóm tắt tông môn ở cuối trang Nhân vật). Thêm trang con khác vào Tu tiên qua `TU_SUBS` trong `sect.js`, không cần sửa `rpg.js`.
 - Thử nghiệm: Firebase Emulator (auth + firestore + rules) + Playwright, ghi đè `aucSlot` và rút `AUC_CFG.lotSec`.
+
+## Luận Kiếm Đài: PvP 1 đấu 1 (2026-11-29, `pvp.js`, nạp sau `sect.js`)
+- Tab Chiến đấu → "⚔️ Vào Luận Kiếm Đài". Hai người đã đăng nhập nhập cùng mã phòng (tối đa 2), bấm Sẵn sàng.
+- Tài liệu Firestore `pvp/{mã}`; cần luật mới: `/mnt/project-files/luan-kiem-dai/firestore-rules-v4.txt` (= v3 + khối pvp).
+- Mỗi lượt cả hai cùng một câu (người ghi lượt tạo câu theo HSK thấp hơn của hai người). Ai đúng trước thì đánh: câu trả lời đúng là MỘT lần ghi thẳng `win` + trừ máu bằng `increment`; luật chỉ cho ghi `win` khi còn trống và `ar` = lượt hiện tại, nên bản ghi tới máy chủ trước thắng, bản sau bị từ chối nguyên khối.
+- Sai = mất lượt câu đó, không mất nộ. Nộ cộng mỗi đòn trúng (không cần liên tiếp): 5 = chiêu thức, 10 = tuyệt kỹ (`gRage(p, combo, 5)`).
+- Đối thủ đứng chỗ boss (bên trái), ảnh không lật; hiệu ứng chiêu của đối thủ chạy bằng `VFX.playInArena(id, kind, { mirror: true })`: engine tính điểm neo trong không gian soi gương rồi lật canvas bằng CSS, nên mọi chiêu phải→trái thành trái→phải mà không sửa từng chiêu.
+- Số liệu ở `PV_CFG` (pvp.js): 15 giây/câu, máu = HP×1.2, chiêu ×2, tuyệt kỹ ×3.5, sàn/trần sát thương theo máu đối thủ, thưởng tối đa 5 trận/ngày (phải đúng ít nhất 1 câu). Bỏ trận / mất tín hiệu 25 giây = thua.

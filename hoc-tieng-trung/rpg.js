@@ -694,9 +694,9 @@ function gBattleHTML(bs, o) {
   </div></div>`, 'gbs-w');
 }
 // thanh nộ: 2×N ô (N = số câu đúng liên tiếp để tung chiêu, mặc định 5). Đủ N: nửa đầu sáng (chiêu thường), đủ 2N: cả thanh rực (tuyệt kỹ)
-function gRage(p, combo) {
+function gRage(p, combo, ev0) { // ev0: số đòn cho chiêu thường (PvP cố định 5), bỏ trống = theo nhân vật
   const el = document.getElementById(p + '-rg'); if (!el) return;
-  const ev = window.fxUltCombo ? fxUltCombo() : GULT_COMBO, n = ev * 2;
+  const ev = ev0 || (window.fxUltCombo ? fxUltCombo() : GULT_COMBO), n = ev * 2;
   if (el.children.length !== n) el.innerHTML = '<i></i>'.repeat(n);
   const f = combo > 0 && combo % n === 0 ? n : combo % n;
   [...el.children].forEach((s, i) => { s.className = i < f ? (i < ev && f >= ev ? 's' : 'on') : ''; });
