@@ -455,8 +455,7 @@ function gStartBattle(overRi) {
   if (W.dead) return toast(X ? 'Quái vượt cấp này đã bị hạ tuần này.' : 'Quái tuần này đã bị hạ. Hãy chờ tuần sau!');
   if (X) S.wx.r[X.ri] = X;
   if (gCD() > 0) return toast('Chưa hồi sức: còn ' + gFmt(gCD()));
-  const st = gStats(), pt = typeof itemOf === 'function' && S.equip ? itemOf(S.equip.pet) : null; // Côn Bằng: thêm giây mỗi trận
-  const t = GCFG.battleSec + (st.fx.swift || 0) + (pt && pt.sp && pt.sp.k === 'time' ? pt.sp.v : 0);
+  const st = gStats(), t = GCFG.battleSec + (st.fx.swift || 0);
   GB = { W: X || null, mu: null, st, pmax: st.hp, php: st.hp, endAt: Date.now() + t * 1000, total: t, correct: 0, wrong: 0, dmg: 0, poison: 0, combo: 0, over: false, locked: false, drops: [], q: null, log: '' };
   const pet = typeof itemOf === 'function' && S.equip ? itemOf(S.equip.pet) : null;
   GB.psp = pet && pet.sp ? pet.sp : null; GB.shield = 0; GB.revived = false;
@@ -649,7 +648,9 @@ function gAnswer(i) {
     GB.wrong++;
     const sv = window.fxOnWrong ? fxOnWrong(GB) : null; // băng giáp / né đòn của nhân vật gacha
     if (!sv || !sv.keepCombo) GB.combo = 0;
-    if (sv) { log = sv.log; gArenaFx('block'); } else { const b = gBossHit(), left = gPetAbsorb(b.dmg); GB.php -= left; gArenaFx(left ? 'hurt' : 'block', left ? { dmg: left, crit: b.crit } : { txt: '🐢 Khiên Huyền Vũ đỡ đòn' }); log = `💥 ${bs.n} phản công${b.crit ? ' CHÍ MẠNG' : ''}: -${left} HP${b.dmg > left ? ` (khiên Huyền Vũ đỡ ${b.dmg - left})` : ''}`; }
+    const dodge = !sv && gPetSp('dodge') && Math.random() * 100 < GB.psp.v; // Côn Bằng: né phản công
+    if (dodge) { log = `🐋 Cửu Vạn Lý: né được đòn phản công của ${bs.n}`; gArenaFx('block', { txt: '🐋 Né đòn!' }); }
+    else if (sv) { log = sv.log; gArenaFx('block'); } else { const b = gBossHit(), left = gPetAbsorb(b.dmg); GB.php -= left; gArenaFx(left ? 'hurt' : 'block', left ? { dmg: left, crit: b.crit } : { txt: '🐢 Khiên Huyền Vũ đỡ đòn' }); log = `💥 ${bs.n} phản công${b.crit ? ' CHÍ MẠNG' : ''}: -${left} HP${b.dmg > left ? ` (khiên Huyền Vũ đỡ ${b.dmg - left})` : ''}`; }
     if (bs.ab === 'heal') { const hl = Math.round(W.max * .04); W.hp = Math.min(W.max, W.hp + hl); log += ` · quái hồi ${hl}`; }
     if (bs.ab === 'time') { GB.endAt -= 4000; log += ' · -4 giây'; }
     if (bs.ab === 'poison') { GB.poison = Math.min(5, GB.poison + 1); log += ` · trúng độc x${GB.poison}`; }
