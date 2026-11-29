@@ -548,6 +548,13 @@ const GAR_CSS = `
 @media (max-width:520px){.gbs .ar-u{width:36%;height:132px;top:14px}}
 .gbs .ar+div{background:rgba(10,9,14,.62);border-radius:10px;padding:6px 10px;margin-top:2px!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .gbs .opt{background:rgba(255,255,255,.07)}
+/* khung đề trong trận (boss, PvP, tông môn): nền đặc, phẳng, không mờ kính, đáp án đúng/sai tô nhạt */
+.gbs{--qz-bg:rgba(20,19,27,.93);--qz-bd:rgba(255,255,255,.13);--qz-bd2:rgba(255,255,255,.32);--qz-kn:rgba(255,255,255,.09)}
+.gbs .card.qz{background:var(--qz-bg);border-color:var(--qz-bd);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.gbs .qz .opt{background:rgba(255,255,255,.04);border-color:var(--qz-bd)}
+.gbs .qz .opt:hover{border-color:var(--qz-bd2)}
+.gbs .qz .opt.ok{background:rgba(108,194,154,.17);border-color:#6cc29a}
+.gbs .qz .opt.no{background:rgba(242,134,125,.15);border-color:#f2867d}
 .gbs>.mut:last-child{color:#d6d3ca;text-shadow:0 1px 2px #000}
 /* ---- trận boss toàn màn hình (.gbs-w): máy tính/ngang = câu hỏi trái + sân đấu phải; điện thoại dọc = sân trên, câu hỏi dưới ---- */
 .wrap:has(.gbs-w){max-width:none;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;margin:0;border-radius:0;padding:8px 10px 10px}
@@ -690,7 +697,7 @@ function gBattleHTML(bs, o) {
   <div class="gbw-qa">
     <div class="gbw-tm"><b id="${p}-tm">${o.tm || ''}</b><div class="bar g"><i id="${p}-tb" style="width:100%"></i></div></div>
     ${o.info ? `<div class="gbw-inf">${o.info}</div>` : ''}
-    <div class="card" id="${p}-q"></div>${o.extra || ''}<div id="${p}-log" class="mut">${o.hint || ''}</div>
+    <div class="card qz" id="${p}-q"></div>${o.extra || ''}<div id="${p}-log" class="mut">${o.hint || ''}</div>
   </div></div>`, 'gbs-w');
 }
 // thanh nộ: 2×N ô (N = số câu đúng liên tiếp để tung chiêu, mặc định 5). Đủ N: nửa đầu sáng (chiêu thường), đủ 2N: cả thanh rực (tuyệt kỹ)

@@ -102,7 +102,7 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=20261129g">
+<link rel="stylesheet" href="theme.css?v=20261129qz">
 </head>
 <body>
 <div class="wrap">
@@ -132,7 +132,7 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <script src="avatars-data.js"></script>
 <script src="game-data.js"></script>
 <script src="rpg-data.js?v=20261129f"></script>
-<script src="rpg.js?v=20261129pv"></script>
+<script src="rpg.js?v=20261129qz"></script>
 <script src="ult-fx.js?v=20261129i"></script>
 <script>window.VFX_VER = "20261129pv";</script>
 <script src="vfx/vfx-engine.js?v=20261129pv"></script>
@@ -2790,7 +2790,7 @@ function vLesson(L, k) {
   const intro = () => {
     const w = ws[j];
     view.innerHTML = `<div class="mut">Bài ${k + 1} · Từ mới ${j + 1}/${ws.length}</div><div class="bar"><i style="width:${j / ws.length * 100}%"></i></div>
-    <div class="card"><div class="han">${esc(w.h)}</div><button class="sp" id="spk">🔊</button><div class="pin">${esc(w.p)}</div><div class="mean">${esc(w.m)}</div></div>
+    <div class="card qz"><div class="han">${esc(w.h)}</div><button class="sp" id="spk">🔊</button><div class="pin">${esc(w.p)}</div><div class="mean">${esc(w.m)}</div></div>
     <div class="row"><button id="bk" ${j ? '' : 'disabled'}>← Trước</button><button class="pri" id="nx">${j < ws.length - 1 ? 'Tiếp →' : 'Làm bài kiểm tra →'}</button></div>`;
     $('#spk').onclick = () => speak(w); speak(w);
     $('#bk').onclick = () => { j--; intro(); };
@@ -2838,7 +2838,7 @@ function runQuiz(o) {
       : type === 'm2h' ? `<div class="mut">Chọn chữ Hán đúng</div><div class="mean" style="font-size:28px;margin:14px 0">${esc(w.m)}</div>`
       : `<div class="mut">Nghe và chọn chữ Hán đúng</div><button class="sp" id="spk" style="font-size:54px">🔊</button>`;
     view.innerHTML = `<div class="mut" style="text-align:right">${gComboTxt()} · ${i + 1}/${items.length}</div><div class="bar"><i style="width:${i / items.length * 100}%"></i></div>
-      <div class="card">${q}<div id="opts">${opts.map((x, n) => `<button class="opt" data-id="${x.id}"><span class="kn">${n + 1}</span>${lab(x)}</button>`).join('')}</div><div id="fb" style="margin-top:10px;min-height:24px"></div></div>
+      <div class="card qz">${q}<div id="opts">${opts.map((x, n) => `<button class="opt" data-id="${x.id}"><span class="kn">${n + 1}</span>${lab(x)}</button>`).join('')}</div><div id="fb" style="margin-top:10px;min-height:24px"></div></div>
       <div class="row"><button class="pri hide" id="nx">${i + 1 < items.length ? 'Câu tiếp →' : 'Xem kết quả'}</button></div>`;
     const sp = $('#spk'); if (sp) sp.onclick = () => speak(w);
     if (type !== 'm2h') speak(w);
@@ -2867,7 +2867,7 @@ function runType(o) {
     if (i >= items.length) return o.onDone(ok, items.length);
     const w = items[i];
     view.innerHTML = `<div class="mut" style="text-align:right">${gComboTxt()} · ${i + 1}/${items.length}</div><div class="bar"><i style="width:${i / items.length * 100}%"></i></div>
-      <div class="card"><div class="mut">Gõ pinyin (không cần dấu, ví dụ: ni hao)</div><div class="han">${esc(w.h)}</div><div class="mean">${esc(w.m)}</div>
+      <div class="card qz"><div class="mut">Gõ pinyin (không cần dấu, ví dụ: ni hao)</div><div class="han">${esc(w.h)}</div><div class="mean">${esc(w.m)}</div>
       <button class="sp" id="spk">🔊</button><input id="ans" autocomplete="off" autocapitalize="none" placeholder="pinyin..."><div id="fb" style="margin-top:10px;min-height:28px"></div></div>
       <div class="row"><button class="pri" id="go">Kiểm tra</button></div>`;
     $('#spk').onclick = () => speak(w);
@@ -2982,7 +2982,7 @@ function nextCard() {
 }
 function drawCard() {
   const w = cur;
-  view.innerHTML = `<div class="card" id="rv-card"><div class="mut">Ôn tập · còn ${queue.length} thẻ</div>
+  view.innerHTML = `<div class="card qz" id="rv-card"><div class="mut">Ôn tập · còn ${queue.length} thẻ</div>
     <div class="han">${esc(w.h)}</div><button class="sp" id="spk">🔊</button>
     <div id="back" class="${shown ? '' : 'hide'}"><div class="pin">${esc(w.p)}</div><div class="mean">${esc(w.m)}</div></div></div><div class="row" id="ctrl"></div>
     <p class="mut kb-hint">⌨️ ${shown ? '1 Lại · 2 Khó · 3 Tốt · 4 Dễ · Enter/→ = Tốt' : 'Enter hiện nghĩa · → bỏ qua'}${rvHist.length ? ' · ← từ trước' : ''}</p>`;
@@ -3205,7 +3205,7 @@ applyFreeze();
 render();
 if (S.refunded) { toast('Đã hoàn ' + S.refunded + ' 💎 cho đồ trang phục cũ, hãy dùng để mua nhân vật mới!'); S.refunded = 0; save(); }
 </script>
-<script src="features.js?v=20261129hp"></script>
+<script src="features.js?v=20261129qz"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="auction.js?v=20261129y"></script><!-- defer: chạy sau sect.js -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

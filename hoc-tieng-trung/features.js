@@ -194,7 +194,7 @@ function vTower() {
       <div class="mut">Mốc lưu: tầng <b>${T.cp}</b> · mốc kế: ${nextCp} · kỷ lục: ${T.best}${T.f + 1 >= 30 ? ' · 🔒 ẩn pinyin' : ''}</div>
       <div class="mut" style="font-size:12px">Trả lời đúng liên tục để leo. Sai sẽ rơi về mốc lưu gần nhất (cứ ${TW_CP} tầng một mốc). Lần đầu đạt mỗi mốc có thưởng 💎 + Yêu Đan; mỗi 50 tầng thêm vé quay và trang bị. Từ tầng 30 đáp án không có pinyin.</div></div>
       ${fb ? `<div class="card" style="text-align:left">${fb}</div>` : ''}
-      <div class="card">${q.stem}<div id="tw-o">${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="kn">${i + 1}</span>${o.label}</button>`).join('')}</div><div id="tw-f" style="margin-top:10px;min-height:24px"></div></div>
+      <div class="card qz">${q.stem}<div id="tw-o">${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="kn">${i + 1}</span>${o.label}</button>`).join('')}</div><div id="tw-f" style="margin-top:10px;min-height:24px"></div></div>
       <div class="row"><button class="pri hide" id="nx">Tầng tiếp →</button></div>`;
     const sp = $('#gq-spk'); if (sp) sp.onclick = () => speak(q.word);
     if (q.speakOnShow && q.word) speak(q.word);
