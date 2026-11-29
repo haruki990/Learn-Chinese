@@ -597,7 +597,7 @@ function gAnswer(i) {
   const btns = [...document.querySelectorAll('#gb-o .opt')];
   btns[i].classList.add(right ? 'ok' : 'no'); const okIdx = q.opts.findIndex(o => o.ok); btns[okIdx].classList.add('ok');
   if (q.speakOnAnswer && q.word) speak(q.word);
-  let log = '', ult = null;
+  let log = '', ult = null, ultDmg = 0;
   const dr = rpgOnAnswer(right);
   if (dr) GB.drops.push(dr);
   if (right) {
@@ -611,7 +611,7 @@ function gAnswer(i) {
     if (window.fxOnRight) log += fxOnRight(GB); // hiệu ứng hỗ trợ của nhân vật gacha (features.js)
     if (GB.combo % (window.fxUltCombo ? fxUltCombo() : GULT_COMBO) === 0) { // chiêu cuối theo hệ nhân vật: chắc chắn trúng, sát thương ×GULT_MULT
       const uh = gHit(), ud = Math.round((uh.miss ? Math.max(1, GB.st.atk * GB.mu.dmg - W.def * .5) : uh.dmg) * GULT_MULT * (window.fxUltMul ? fxUltMul() : 1)), ue = gUltEl();
-      total += ud; ult = ue; log = `🌟 <b>Chiêu cuối ${GULT[ue].h} ${esc(GULT[ue].n)}</b>: ${ud} sát thương<br>` + log;
+      total += ud; ult = ue; ultDmg = ud; log = ((window.vfxSkillLog && vfxSkillLog(GB.combo, window.fxUltCombo ? fxUltCombo() : GULT_COMBO, ud)) || `🌟 <b>Chiêu cuối ${GULT[ue].h} ${esc(GULT[ue].n)}</b>: ${ud} sát thương<br>`) + log;
     }
     if (total && !ult) gArenaFx('atk', { dmg: total, crit: h.crit });
     if (total) {
@@ -645,7 +645,8 @@ function gAnswer(i) {
   if (!ult) return next();
   // chiêu cuối: dừng đồng hồ từ lúc tung chiêu đến khi câu hỏi mới hiện ra
   GB.pauseAt = Date.now(); const tm = $('#gb-tm'); if (tm) tm.textContent = '⏸';
-  gUltPlay(ult, { boss: gBossSrc(bs.id) }).then(() => { if (GB && !GB.over) next(); });
+  // arena: nhân vật có skill VFX (vfx/) thì diễn chiêu ngay trong sân đấu, không thì phát video như cũ
+  gUltPlay(ult, { boss: gBossSrc(bs.id), arena: { combo: GB.combo, every: window.fxUltCombo ? fxUltCombo() : GULT_COMBO, dmg: ultDmg } }).then(() => { if (GB && !GB.over) next(); });
 }
 function gClaimMilestones(W, lines) {
   [[.25, 20, 0], [.5, 40, 0], [.75, 80, 1], [1, 200, 2]].forEach(([thr, base, bonus]) => {

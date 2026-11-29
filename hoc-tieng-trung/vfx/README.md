@@ -1,0 +1,47 @@
+# VFX Engine (hiệu ứng skill trong sân đấu)
+
+Hiệu ứng chiêu vẽ bằng **Canvas 2D** ngay trong sân đấu `#ar`: texture tĩnh WebP + chuyển động procedural + hạt + timeline. Không video, không sprite sheet nhiều frame, không thư viện ngoài.
+
+## File
+
+| File | Vai trò |
+|---|---|
+| `vfx-engine.js` | Lõi: VFXManager (1 canvas, 1 vòng rAF, tự dừng khi rảnh), AssetManager (manifest, nạp lười theo nhân vật, lỗi không làm hỏng game), SpriteRenderer (pivot, hướng gốc, giữ tỷ lệ, blend), timeline theo thời gian thực, ParticleSystem (pool cố định), đường bay thẳng/Bezier, TrailSystem, phản ứng nhân vật/boss (Web Animations API), chất lượng Low/Medium/High |
+| `vfx-effects.js` | Primitive dùng chung: `glow`, `gather`, `burst`, `react`, `slash`, `impact`, `shockwave`, `flash`, `magicCircle`, `volley`, `bigProjectile` |
+| `skills-sword.js` | Kiếm Tu (`kiem`): asset manifest + 2 chiêu (chỉ dữ liệu timeline) |
+| `vfx-hook.js` | Nối vào trận đấu hiện có (ghi đè `gUltPlay` khi gọi từ trận, nhân vật có skill VFX thì vẽ trong sân, không thì phát video như cũ) |
+| `vfx-preview.js` | Bảng thử hiệu ứng, chỉ nạp khi mở `index.html?vfx=1` |
+| `sword/*.webp` | Texture runtime Kiếm Tu (PNG gốc ở `tools/vfx/src/sword/`) |
+
+Thứ tự nạp trong `index.html` (sau `ult-fx.js`): `vfx-engine.js` → `vfx-effects.js` → `skills-*.js` → `vfx-hook.js`.
+
+## Luật kích hoạt (không đổi gameplay)
+
+Game vẫn tung chiêu ở **đúng mốc cũ** (`GULT_COMBO` = 5 câu đúng liên tiếp, hoặc 4 với nhân vật gacha có `ult4`) và tính sát thương **một lần** như trước (`GULT_MULT`). VFX chỉ đổi phần hiển thị:
+
+- mốc thứ lẻ (5, 15, 25…) → chiêu thường (`normal`)
+- mốc thứ chẵn (10, 20, 30…) → chiêu cuối (`ultimate`), không bao giờ chạy cả hai cùng lúc
+
+Đồng hồ trận vẫn dừng trong lúc diễn chiêu như với video. Enter/Space bỏ qua phần chờ. Số linh kiếm chỉ là hình ảnh, không nhân sát thương.
+
+## Thêm nhân vật mới (ví dụ Lôi Tu, id `loi`)
+
+1. **Asset**: đặt PNG có alpha vào `tools/vfx/src/<nhóm>/` (ví dụ `tools/vfx/src/loi/`). 4–8 ảnh là đủ; dùng lại `sword_glow`, `sword_shock` nếu hợp màu.
+2. **Xử lý**: chép `tools/vfx/process_sword.py` thành `process_<nhóm>.py`, sửa `CFG` (cạnh dài runtime, chỉ thu nhỏ) và `POINTS` (chuôi/mũi hoặc đuôi/đầu đo bằng pixel trên ảnh gốc để có hướng gốc). Chạy `python tools/vfx/process_<nhóm>.py`: ra `vfx/<nhóm>/*.webp` và in kích thước, pivot, `nativeDeg`. Kiểm tra: không còn "khung sương" alpha thấp, không cắt mất mũi/viền sáng.
+3. **Chiêu**: tạo `vfx/skills-<nhóm>.js` theo mẫu `skills-sword.js`:
+   ```js
+   VFX.AssetManager.register('loi', { loi_bolt: { src: 'vfx/loi/bolt.webp', w: 256, h: 120, px: .5, py: .5, nativeDeg: 180, blend: 'lighter', cat: 'projectile' } /* ... */ });
+   VFX.registerCharacter('loi', { group: 'loi',
+     normal:   { skillName: '...', chineseName: '...', duration: 900,  timeline: [ { at: 0, fx: 'glow', ... }, { at: 450, event: 'impact' }, ... ] },
+     ultimate: { skillName: '...', chineseName: '...', duration: 2200, timeline: [ ... ] } });
+   ```
+   Mỗi dòng timeline: `at` (ms), `fx` (tên primitive) + tham số, hoặc `event: 'impact'` (lúc hiện số sát thương). Kích thước tính theo chiều cao nhân vật/boss đang hiển thị nên tự hợp desktop và mobile.
+4. Nếu chiêu cần chuyển động chưa có (tia sét gãy khúc, chùm tia, quỹ đạo xoắn…), viết primitive mới bằng `VFX.registerPrimitive('lightning', (inst, spec) => VFX.add(inst, { t0, dur, prio, draw(ctx, k, lt) { ... } }))` trong `vfx-effects.js`, dùng lại cho các nhân vật sau.
+5. Thêm `<script src="vfx/skills-<nhóm>.js?v=...">` vào `index.html` (trước `vfx-hook.js`) và tăng `?v=`.
+6. Xem thử: `index.html?vfx=1` → nút **🧪 VFX Preview** → Test Skill 5 / Test Skill 10, chỉnh tốc độ 0.25x để soi từng pha. Hoặc đóng gói 1 file xem thử: `node tools/vfx/build_preview.js out.html <charId>`.
+
+Thiếu asset hoặc tải lỗi: game tự quay về video chiêu cuối, chỉ ghi cảnh báo `[VFX]` trong console.
+
+## Điểm neo
+
+`casterCenter/Head/Hand/Ground/Front/Back`, `targetCenter/Head/Ground/Front`, `battlefieldCenter/Top/Bottom` tính từ khung ảnh thật (bỏ vùng trong suốt) của `#ar-p img` và `#ar-b img` một lần mỗi chiêu. Ảnh nhân vật có tư thế lạ thì chỉnh `anchorOffset` trong `registerCharacter`.

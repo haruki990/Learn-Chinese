@@ -21,6 +21,7 @@ Claude_code/                      (gốc dự án)
    ├─ rpg.js                      hệ thống RPG: trang bị, drop, boss, hệ tương khắc, độ kiếp, lưu nhân vật...
    ├─ ult-video/                  video chiêu cuối (hiện có kim, hoa, thuy; .webm + .mp4)
    ├─ ult-fx.js                   chiêu cuối 14 hệ: hiệu ứng vẽ bằng canvas (GULT, gUltRender, gUltPlay, vUltGallery)
+   ├─ vfx/                        VFX Engine Canvas 2D cho skill trong sân đấu (Kiếm Tu: combo 5 Thanh Phong Kiếm, combo 10 Vạn Kiếm Quy Tông). Xem vfx/README.md; thử: index.html?vfx=1
    ├─ rpg-data.js                 dữ liệu: GBOSS (16 quái + truyện), GRAM (43 câu ngữ pháp)
    ├─ audio-data.js   (SINH RA)   977 mp3 base64: window.AUDIO[id]
    ├─ avatars-data.js (SINH RA)   22 nhân vật base64: window.AVATARS, window.AVATAR_META
