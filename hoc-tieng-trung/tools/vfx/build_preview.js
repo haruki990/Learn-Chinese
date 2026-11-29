@@ -20,7 +20,7 @@ for (const src of skillSrc) {
 }
 const b0 = bosses[0].id;
 const head = FRAG ? '' : '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
-const html = `${head}<title>VFX Preview Kiếm Tu</title><meta name="claude:viewport-fit-sides" content="cover">
+const html = `${head}<title>VFX Preview Tuyệt Kỹ</title><meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root{color-scheme:dark;--bg:#0d0c12;--fg:#f1efe8}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
 .wrap{max-width:720px;margin:0 auto;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
