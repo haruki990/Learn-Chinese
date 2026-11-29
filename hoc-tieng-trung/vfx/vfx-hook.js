@@ -34,11 +34,12 @@
     // Enter / Space / Esc: bỏ qua phần chờ như video (hiệu ứng vẫn tự tắt), không lọt phím xuống trận đấu
     const key = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); skipRes(); } };
     if (!o.noSkip) window.addEventListener('keydown', key, true);
-    if (o.showName !== false) label(`<div class="ar-n info" style="font-size:15px;color:#bfefff"><span style="font-size:19px">${sk.chineseName}</span><br>${sk.skillName}</div>`, 60, 30, 950);
+    const mx = x => o.mirror ? 100 - x : x; // PvP: đối thủ bên trái thi triển, chữ hiện đối xứng
+    if (o.showName !== false) label(`<div class="ar-n info" style="font-size:15px;color:#bfefff"><span style="font-size:19px">${sk.chineseName}</span><br>${sk.skillName}</div>`, mx(60), 30, 950);
     const p = V.play(charId, kind, Object.assign({}, o, {
       host,
       onEvent(ev) {
-        if (ev === 'impact' && o.dmg != null) label(`<div class="ar-n crit">-${o.dmg}</div>`, 25, 22, 1000);
+        if (ev === 'impact' && o.dmg != null) label(`<div class="ar-n crit">-${o.dmg}</div>`, mx(25), 22, 1000);
         if (o.onEvent) o.onEvent(ev);
       },
     }));

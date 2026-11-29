@@ -408,7 +408,8 @@
   R('echo', (inst, s) => {
     const A = inst.A, el = A.targetEl && A.targetEl.querySelector('img'); if (!el || !V.host) return;
     const hr = V.host.getBoundingClientRect(), r = el.getBoundingClientRect(), nw = el.naturalWidth || r.width, nh = el.naturalHeight || r.height;
-    const k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k, x0 = r.left - hr.left + (r.width - w) / 2, y0 = r.top - hr.top + (r.height - h) / 2;
+    const k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k, y0 = r.top - hr.top + (r.height - h) / 2;
+    let x0 = r.left - hr.left + (r.width - w) / 2; if (A.mirror) x0 = hr.width - x0 - w; // PvP: canvas bị lật ngang
     const n = s.count || 3;
     V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO.energy, draw(ctx, kk) {
       const a = (s.alpha || .35) * fadeInOut(kk, .1, .5);
