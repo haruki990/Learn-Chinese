@@ -175,4 +175,12 @@ Thiên Nhãn Phù 💎60 (sáng đáp án đúng), Phá Vọng Phù 💎30 (xóa
 - Tab riêng **🏆 Thiên Kiêu** trên thanh điều hướng, 3 bảng top 10: **Top tuần**, **Top tháng** (tu vi kiếm được trong tuần từ Thứ Hai 00:00 / trong tháng, giờ UTC+7) và **Toàn server** (tổng tu vi `S.xp` hiện tại). Cần đăng nhập ☁️.
 - Tu vi kiếm được đếm trong `S.rk = { x, wk, w, mk, m }` (bọc `save()`): mỗi lần lưu cộng phần `S.xp` tăng thêm. `gResetChar` (nhân vật mới, bài xếp trình độ) xóa `S.rk` để tu vi nhảy vọt không tính vào bảng tuần/tháng.
 - Firestore `rank/{uid}` = `{ name, acc, char, xp, realm, w: { k<yyyymmdd thứ Hai>: n }, m: { k<yyyymm>: n }, ts }`, ghi sau mỗi lần `cloudPush` (khi có thay đổi, tối đa 1 lần/30 giây; mở tab thì ghi ngay). Truy vấn `orderBy(xp | w.k… | m.k…, desc).limit(10)` dùng chỉ mục tự động, không cần tạo chỉ mục ghép.
-- Rules cần khối `match /rank/{uid}` (bản đầy đủ: project files `bang-thien-kieu/firestore-rules-v3.txt`). Lưu ý: tu vi do máy người chơi gửi lên, rules chỉ chặn ghi hộ người khác và số vô lý, không chống được người sửa save.
+- Rules cần khối `match /rank/{uid}` (bản đầy đủ mới nhất: project files `luan-kiem-dai/firestore-rules-v4.txt`). Lưu ý: tu vi do máy người chơi gửi lên, rules chỉ chặn ghi hộ người khác và số vô lý, không chống được người sửa save.
+
+## Luận Kiếm Đài: PvP 1 đấu 1 (2026-11-29, `pvp.js`, nạp sau `sect.js`)
+- Tab Chiến đấu → "⚔️ Vào Luận Kiếm Đài". Hai người đã đăng nhập nhập cùng mã phòng (tối đa 2), bấm Sẵn sàng.
+- Tài liệu Firestore `pvp/{mã}`; cần luật mới: `/mnt/project-files/luan-kiem-dai/firestore-rules-v4.txt` (= v3 + khối pvp).
+- Mỗi lượt cả hai cùng một câu (người ghi lượt tạo câu theo HSK thấp hơn của hai người). Ai đúng trước thì đánh: câu trả lời đúng là MỘT lần ghi thẳng `win` + trừ máu bằng `increment`; luật chỉ cho ghi `win` khi còn trống và `ar` = lượt hiện tại, nên bản ghi tới máy chủ trước thắng, bản sau bị từ chối nguyên khối.
+- Sai = mất lượt câu đó, không mất nộ. Nộ cộng mỗi đòn trúng (không cần liên tiếp): 5 = chiêu thức, 10 = tuyệt kỹ (`gRage(p, combo, 5)`).
+- Đối thủ đứng chỗ boss (bên trái), ảnh không lật; hiệu ứng chiêu của đối thủ chạy bằng `VFX.playInArena(id, kind, { mirror: true })`: engine tính điểm neo trong không gian soi gương rồi lật canvas bằng CSS, nên mọi chiêu phải→trái thành trái→phải mà không sửa từng chiêu.
+- Số liệu ở `PV_CFG` (pvp.js): 15 giây/câu, máu = HP×1.2, chiêu ×2, tuyệt kỹ ×3.5, sàn/trần sát thương theo máu đối thủ, thưởng tối đa 5 trận/ngày (phải đúng ít nhất 1 câu). Bỏ trận / mất tín hiệu 25 giây = thua.

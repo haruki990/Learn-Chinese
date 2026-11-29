@@ -328,13 +328,17 @@
     let b = bodyBox(img); if (flipX) b = [1 - b[2], b[1], 1 - b[0], b[3]];
     return { x: x + b[0] * w, y: y + b[1] * h, w: (b[2] - b[0]) * w, h: (b[3] - b[1]) * h };
   }
-  M.computeAnchors = function (charCfg) {
+  // mirror (chế độ PvP): người thi triển là đối thủ đứng BÊN TRÁI. Mọi điểm neo được tính trong "không gian soi gương"
+  // (đối thủ được đặt vào chỗ bên phải, mình vào chỗ bên trái) rồi canvas bị lật ngang bằng CSS, nên mọi chiêu
+  // vốn vẽ phải → trái tự động thành trái → phải mà không phải sửa từng chiêu.
+  M.computeAnchors = function (charCfg, mirror) {
     const host = M.host; if (!host) return null;
     const hr = host.getBoundingClientRect();
     const pImg = host.querySelector('#ar-p img, .ar-p img'), bImg = host.querySelector('#ar-b img, .ar-b img');
     const fb = (fx, fy, fw, fh) => ({ x: hr.width * fx, y: hr.height * fy, w: hr.width * fw, h: hr.height * fh });
-    const c = pImg ? contentRect(pImg, hr, true) : fb(.62, .1, .3, .75);
-    const t = bImg ? contentRect(bImg, hr, false) : fb(.06, .1, .36, .8);
+    const flip = r => ({ x: hr.width - r.x - r.w, y: r.y, w: r.w, h: r.h });
+    const c = mirror ? (bImg ? flip(contentRect(bImg, hr, false)) : fb(.62, .1, .3, .75)) : pImg ? contentRect(pImg, hr, true) : fb(.62, .1, .3, .75);
+    const t = mirror ? (pImg ? flip(contentRect(pImg, hr, true)) : fb(.06, .1, .36, .8)) : bImg ? contentRect(bImg, hr, false) : fb(.06, .1, .36, .8);
     const off = (charCfg && charCfg.anchorOffset) || {};
     const P = (r, fx, fy, o) => ({ x: r.x + r.w * (fx + (o ? o[0] : 0)), y: r.y + r.h * (fy + (o ? o[1] : 0)) });
     const A = {
@@ -348,7 +352,11 @@
     };
     A.face = 1; // 1: người thi triển đứng phải đánh sang trái; -1: đảo vai (quái đánh người chơi)
     A.casterEl = host.querySelector('#ar-p, .ar-p'); A.targetEl = host.querySelector('#ar-b, .ar-b');
-    if (charCfg && charCfg.swap) { // đòn của quái: quái (bên trái) là người thi triển, nhân vật (bên phải) là mục tiêu
+    if (mirror) { // phần tử DOM không bị lật: đổi vai và đảo hướng lùi/đẩy
+      A.mirror = true; A.face = -1;
+      const e = A.casterEl; A.casterEl = A.targetEl; A.targetEl = e;
+    }
+    if (charCfg && charCfg.swap && !mirror) { // đòn của quái: quái (bên trái) là người thi triển, nhân vật (bên phải) là mục tiêu
       Object.assign(A, {
         caster: t, target: c, casterH: t.h, targetH: c.h, face: -1,
         casterCenter: P(t, .5, .5), casterHead: P(t, .5, .22), casterHand: P(t, .74, .55), casterGround: P(t, .5, .96), casterFront: P(t, .85, .5), casterBack: P(t, .1, .5),
@@ -375,7 +383,8 @@
     // chiêu cuối được ưu tiên: huỷ chiêu thường đang chạy; không xếp hàng vô hạn
     for (const s of M.skills.slice()) if (kind === 'ultimate' || s.kind === kind || M.skills.length >= 2) M.cancel(s);
     M.resize();
-    const A = M.computeAnchors(ch);
+    const A = M.computeAnchors(ch, !!opts.mirror);
+    M.cv.style.transform = opts.mirror ? 'scaleX(-1)' : '';
     const speed = opts.speed || M.speed;
     const inst = { id: Math.random().toString(36).slice(2), charId, kind, sk, A, Q: M.Q, flags: M.flags, speed, t: 0, fired: {}, timers: [], onEvent: opts.onEvent, done: false, frames: 0, ftSum: 0, ftMax: 0 };
     M.skills.push(inst);
@@ -409,7 +418,7 @@
     M.effects = M.effects.filter(e => e.inst !== inst || e.keep);
     if (inst.frames) M.perf.push({ kind: inst.kind, q: M.q, frames: inst.frames, avg: inst.ftSum / inst.frames, max: inst.ftMax, fps: inst.frames / (inst.t / 1000) });
     if (M.perf.length > 30) M.perf.shift();
-    if (!M.skills.length) { Particles.clear(); M.effects = []; React.cancelAll(); }
+    if (!M.skills.length) { Particles.clear(); M.effects = []; React.cancelAll(); M.clearCanvas(); if (M.cv) M.cv.style.transform = ''; }
     if (inst.resolve) inst.resolve(true);
   };
   M.cancel = function (inst) { for (const tm of inst.timers) clearTimeout(tm.to); inst.timers = inst.timers.filter(t => !t.ev); M.finish(inst); };
