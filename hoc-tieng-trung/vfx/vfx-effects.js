@@ -427,4 +427,58 @@
       ctx.restore();
     } });
   });
+
+  // ---------- cự chùy: hiện trên mục tiêu, nâng lên, xoay lấy đà, giáng xuống (xoay quanh cán) ----------
+  // manifest: tail = đuôi cán (trục xoay), tip = tâm đầu búa, nativeDeg = hướng cán -> đầu.
+  // s: tex, size (cạnh dài × targetH), hit (điểm đầu búa chạm, mặc định targetHead), hitOff, endDeg (hướng đầu búa lúc chạm),
+  //    raiseDeg (lúc lơ lửng), windDeg (lấy đà), appear, hover, wind, strike, hold, out, lift (× targetH)
+  R('slam', (inst, s) => {
+    const A = inst.A, u = A.targetH, m = V.AssetManager.meta(s.tex), size = (s.size || 1.2) * u;
+    const L = size * Math.hypot((m.tip[0] - m.tail[0]) * m.w, (m.tip[1] - m.tail[1]) * m.h) / Math.max(m.w, m.h);
+    const hit = at(inst, s.hit || 'targetHead', s.hitOff), eD = (s.endDeg == null ? 160 : s.endDeg) * D2R;
+    const piv = { x: hit.x - Math.cos(eD) * L, y: hit.y - Math.sin(eD) * L };
+    const t1 = s.appear || 200, t2 = t1 + (s.hover || 200), t3 = t2 + (s.wind || 300), t4 = t3 + (s.strike || 120), dur = t4 + (s.hold || 200) + (s.out || 200);
+    const rD = (s.raiseDeg == null ? -80 : s.raiseDeg) * D2R, wD = (s.windDeg == null ? -10 : s.windDeg) * D2R;
+    V.add(inst, { t0: s.at, dur, prio: PRIO[s.prio || 'projectile'], draw(ctx, _k, lt) {
+      let dir, lift, a = 1, sc = 1;
+      if (lt < t2) { const ka = clamp(lt / t1, 0, 1); a = ka; sc = lerp(.6, 1, ease('outBack', ka)); dir = rD + Math.sin(lt / 140) * .04; lift = 1; }
+      else if (lt < t3) { const kw = ease('inOut', (lt - t2) / (t3 - t2)); dir = lerp(rD, wD, kw); lift = 1 + .15 * kw; }
+      else if (lt < t4) { const ks = ease('inCubic', (lt - t3) / (t4 - t3)); dir = lerp(wD, eD + (eD < wD ? 0 : 0), ks); if (eD < wD) dir = lerp(wD, eD, ks); lift = lerp(1.15, 0, ks); }
+      else { const kh = lt - t4; dir = eD + Math.max(0, .05 - kh / 3000) * Math.sin(kh / 22); lift = 0; a = 1 - clamp((kh - (s.hold || 200)) / (s.out || 200), 0, 1); }
+      const px = piv.x, py = piv.y - lift * (s.lift || .25) * u;
+      if (lt >= t3 && lt < t4 && inst.flags.trails) { // vệt quét của đầu búa
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = s.sweepColor || '#FFB347'; ctx.lineCap = 'round';
+        const d0 = wD, d1 = dir; ctx.globalAlpha = .35; ctx.lineWidth = size * .1;
+        ctx.beginPath(); ctx.arc(px, py, L, Math.min(d0, d1), Math.max(d0, d1)); ctx.stroke(); ctx.restore();
+      }
+      if (inst.flags.glow && s.glow) drawSprite(ctx, s.glow, px + Math.cos(dir) * L, py + Math.sin(dir) * L, { size: size * .6 * sc, alpha: a * .4, blend: 'lighter' });
+      drawSprite(ctx, s.tex, px, py, { size: size * sc, dir, alpha: a, px: m.tail[0], py: m.tail[1] });
+    } });
+  });
+
+  // ---------- các trận bàn quanh mục tiêu nối bằng đường linh lực ----------
+  // s: tex (trận bàn nhỏ), count, rx (× bề rộng boss), ry (× targetH), size (× targetH), dur, link (ms nối dây), color, center (nối vào tâm)
+  R('links', (inst, s) => {
+    const A = inst.A, c = at(inst, s.attach || 'targetCenter', s.off), u = A.targetH, n = s.count || 6, col = s.color || '#8FB8FF';
+    const nodes = Array.from({ length: n }, (_, i) => { const a = (s.a0 || -90) * D2R + i / n * Math.PI * 2; return { x: c.x + Math.cos(a) * (s.rx || .8) * A.target.w, y: c.y + Math.sin(a) * (s.ry || .45) * u }; });
+    V.add(inst, { t0: s.at, dur: s.dur, prio: PRIO.energy, draw(ctx, k, lt) {
+      const a = (s.alpha || 1) * fadeInOut(k, .08, .2), per = (s.stagger || 60);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.strokeStyle = col;
+      const lk = clamp((lt - n * per) / (s.link || 300), 0, 1);
+      if (lk > 0) for (const [w, aa] of [[u * .03, .3], [u * .01, .95]]) {
+        ctx.lineWidth = w; ctx.globalAlpha = a * aa * (.85 + .15 * Math.sin(lt / 40));
+        for (let i = 0; i < n; i++) {
+          const p = nodes[i], q = nodes[(i + 1) % n], r = nodes[(i + 2) % n];
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(lerp(p.x, q.x, lk), lerp(p.y, q.y, lk)); ctx.stroke();
+          if (s.star) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(lerp(p.x, r.x, lk), lerp(p.y, r.y, lk)); ctx.stroke(); }
+          if (s.center) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(lerp(p.x, c.x, lk), lerp(p.y, c.y, lk)); ctx.stroke(); }
+        }
+      }
+      ctx.restore();
+      nodes.forEach((p, i) => {
+        const ka = clamp((lt - i * per) / 180, 0, 1); if (ka <= 0) return;
+        drawSprite(ctx, s.tex, p.x, p.y, { size: (s.size || .3) * u * ease('outBack', ka), alpha: a * ka, rot: lt / 1000 * (s.spin || 2) * (i % 2 ? -1 : 1), flat: s.flat || .5, blend: 'lighter' });
+      });
+    } });
+  });
 })();

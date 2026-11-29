@@ -1,5 +1,5 @@
 """Xử lý asset VFX của một nhân vật: PNG gốc (tools/vfx/src/<nhóm>) -> WebP runtime (vfx/<nhóm>).
-Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc, khong, thoi, kimcuong. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
+Nhóm hiện có: sword, hoa, thuy, moc, dia, loi, bang, phong, hon, quang, doc, khong, thoi, kimcuong, dan, khi, tran. Thêm nhóm mới: thêm mục vào GROUPS bên dưới.
 
 Mỗi ảnh:
  1. Bỏ lớp "sương" alpha rất thấp (alpha 2..14 phủ cả ảnh, tạo khung vuông mờ khi vẽ chế độ lighter).
@@ -97,6 +97,22 @@ GROUPS = {
              'burst': (330, 8, 0, 80), 'shockwave': (320, 8, 0, 78), 'palm_trail': (340, 8, 0, 80), 'crystal': (260, 8, 0, 80)},
         GAMMA={'palm_trail': 1.2}, HAZE=40, DESAT=(.1, .15, 150),
         POINTS={'palm_trail': {'tail': (470, 300), 'tip': (100, 180)}}),
+    'dan': dict(  # quầng ngọc lục mờ: HAZE + DESAT nhẹ
+        CFG={'pills': (300, 8, 0, 80), 'furnace': (380, 8, 0, 82), 'flame': (320, 8, 0, 80), 'magic_circle': (420, 8, 0, 78),
+             'burst': (330, 8, 0, 80), 'ring': (320, 8, 0, 78), 'trail': (300, 8, 0, 80), 'golden_pill': (300, 8, 0, 82)},
+        GAMMA={'trail': 1.3}, HAZE=35, DESAT=(.12, .18, 170),
+        POINTS={'trail': {'tail': (450, 40), 'tip': (35, 270)}}),
+    'khi': dict(  # quầng cam kem dày: HAZE cao + DESAT
+        CFG={'wheel': (300, 8, 0, 82), 'hammer': (400, 8, 0, 82), 'darts': (320, 8, 0, 82), 'magic_circle': (420, 8, 0, 78),
+             'burst': (330, 8, 0, 80), 'ring': (320, 8, 0, 78), 'gears': (320, 8, 0, 80), 'spikes': (320, 8, 0, 80)},
+        GAMMA={}, HAZE=40, DESAT=(.1, .15, 150),
+        # cự chùy: (đuôi cán, tâm đầu búa) để xoay quanh cán; phi tiêu: (đuôi, mũi)
+        POINTS={'darts': {'tail': (430, 100), 'tip': (70, 295)}, 'hammer': {'tail': (130, 410), 'tip': (230, 160)}}),
+    'tran': dict(
+        CFG={'bagua': (380, 8, 0, 80), 'talismans': (320, 8, 0, 80), 'grid_seal': (380, 8, 0, 80), 'star_array': (400, 8, 0, 78),
+             'layered_circle': (420, 8, 0, 78), 'pillar': (340, 8, 0, 80), 'rune_burst': (330, 8, 0, 80), 'ring': (320, 8, 0, 78)},
+        GAMMA={}, HAZE=30, DESAT=(.12, .18, 170),
+        POINTS={}),
 }
 CFG, GAMMA, POINTS = GROUPS[GROUP]['CFG'], GROUPS[GROUP]['GAMMA'], GROUPS[GROUP]['POINTS']
 HAZE = GROUPS[GROUP].get('HAZE', 14)

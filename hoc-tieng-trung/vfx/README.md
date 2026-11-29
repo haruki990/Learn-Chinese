@@ -7,7 +7,7 @@ Hiệu ứng chiêu vẽ bằng **Canvas 2D** ngay trong sân đấu `#ar`: text
 | File | Vai trò |
 |---|---|
 | `vfx-engine.js` | Lõi: VFXManager (1 canvas, 1 vòng rAF, tự dừng khi rảnh), AssetManager (manifest, nạp lười theo nhân vật, lỗi không làm hỏng game), SpriteRenderer (pivot, hướng gốc, giữ tỷ lệ, blend), timeline theo thời gian thực, ParticleSystem (pool cố định), đường bay thẳng/Bezier, TrailSystem, phản ứng nhân vật/boss (Web Animations API), chất lượng Low/Medium/High |
-| `vfx-effects.js` | Primitive dùng chung: `glow`, `gather`, `burst`, `react`, `slash`, `impact`, `shockwave`, `flash`, `magicCircle`, `volley` (vòng triệu hồi rồi phóng; `to` để gom về 1 điểm), `bigProjectile` (`wave` cho quỹ đạo uốn lượn), `pillar`, `orbit` (bay vòng quanh boss), `lightning` (sét gãy khúc có nhánh: `line` / `sky` / `radial`), `beam` (cột sáng dọc), `rays` (tia sáng xuyên tâm), `bubbles` (bọt khí sủi rồi vỡ), `drop` (vật thể lơ lửng rồi giáng xuống), `echo` (dư ảnh của boss), `clockHands` (kim đồng hồ tăng tốc); `react` có thêm `type: 'filter'` (nhuộm / ngưng đọng tạm thời, chỉ hình ảnh) |
+| `vfx-effects.js` | Primitive dùng chung: `glow`, `gather`, `burst`, `react`, `slash`, `impact`, `shockwave`, `flash`, `magicCircle`, `volley` (vòng triệu hồi rồi phóng; `to` để gom về 1 điểm), `bigProjectile` (`wave` cho quỹ đạo uốn lượn), `pillar`, `orbit` (bay vòng quanh boss), `lightning` (sét gãy khúc có nhánh: `line` / `sky` / `radial`), `beam` (cột sáng dọc), `rays` (tia sáng xuyên tâm), `bubbles` (bọt khí sủi rồi vỡ), `drop` (vật thể lơ lửng rồi giáng xuống), `echo` (dư ảnh của boss), `clockHands` (kim đồng hồ tăng tốc), `slam` (búa xoay quanh cán: nâng, lấy đà, giáng; cần `tail`/`tip` trong manifest), `links` (trận bàn quanh boss nối bằng đường linh lực); `react` có thêm `type: 'filter'` (nhuộm / ngưng đọng tạm thời, chỉ hình ảnh) |
 | `skills-sword.js` | Kiếm Tu (`kiem`): asset manifest + 2 chiêu (chỉ dữ liệu timeline) |
 | `skills-hoa.js` | Hỏa Tu (`hoa`): Liệt Diễm Hỏa Cầu + Phượng Hoàng Phần Thiên |
 | `skills-thuy.js` | Thủy Tu (`thuy`): Huyền Thủy Kích + Thủy Long Khiếu Hải |
@@ -22,6 +22,9 @@ Hiệu ứng chiêu vẽ bằng **Canvas 2D** ngay trong sân đấu `#ar`: text
 | `skills-khong.js` | Hư Không Tu (`khong`): Hư Không Liệt Trảm + Hư Không Yên Diệt (hố đen hút rồi nổ) |
 | `skills-thoi.js` | Thời Gian Tu (`thoi`): Tuế Nguyệt Phi Luân + Thời Không Ngưng Trệ (đồng hồ, dư ảnh, ngưng đọng) |
 | `skills-kimcuong.js` | Kim Cương Tu (`kimcuong`): Kim Cương Phật Chưởng + Kim Chung Trấn Thế (kim chung giáng xuống) |
+| `skills-dan.js` | Đan Tu (`dan`): Ngọc Diễm Linh Đan + Cửu Chuyển Đan Lô |
+| `skills-khi.js` | Khí Tu (`khi`): Thiên Công Phi Luân + Thiên Công Cự Chùy (cự chùy xoay quanh cán) |
+| `skills-tran.js` | Trận Pháp Sư (`tran`): Bát Quái Linh Kích + Cửu Cung Phong Thiên Trận (trận bàn nối dây) |
 | `vfx-hook.js` | Nối vào trận đấu hiện có (ghi đè `gUltPlay` khi gọi từ trận, nhân vật có skill VFX thì vẽ trong sân, không thì phát video như cũ) |
 | `vfx-preview.js` | Bảng thử hiệu ứng, chỉ nạp khi mở `index.html?vfx=1` |
 | `<nhóm>/*.webp` | Texture runtime, mỗi nhân vật 8 ảnh (PNG gốc ở `tools/vfx/src/<nhóm>/`, atlas gốc `_atlas.png`) |
