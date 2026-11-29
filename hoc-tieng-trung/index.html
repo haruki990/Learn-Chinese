@@ -131,7 +131,7 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <script src="avatars-data.js"></script>
 <script src="game-data.js"></script>
 <script src="rpg-data.js?v=20261129f"></script>
-<script src="rpg.js?v=20261129f"></script>
+<script src="rpg.js?v=20261129t"></script>
 <script src="ult-fx.js?v=20261129i"></script>
 <script>window.VFX_VER = "20261129i";</script>
 <script src="vfx/vfx-engine.js?v=20261129i"></script>
@@ -3049,10 +3049,10 @@ const ITEMS = META.map(m => ({ id: m.id, cat: 'char', name: m.name, kind: m.kind
   { id: 'pet_turtle', cat: 'pet', name: 'Linh quy', price: 90, e: '🐢', img: 'items/pet_turtle.webp', st: { hp: 12, def: 20 } },
   { id: 'pet_fox', cat: 'pet', name: 'Tiểu hồ ly', price: 160, e: '🦊', img: 'items/pet_fox.webp', st: { atk: 6, crit: 3 } },
   { id: 'pet_crane', cat: 'pet', name: 'Tiên hạc', price: 260, e: '🦢', img: 'items/pet_crane.webp', st: { spd: 20, hit: 4, expb: 5 } },
-  { id: 'pet_tiger', cat: 'pet', name: 'Bạch hổ con', price: 400, e: '🐯', img: 'items/pet_tiger.webp', st: { atk: 12, crit: 4 } },
-  { id: 'pet_dragon', cat: 'pet', name: 'Tiểu thanh long', price: 700, e: '🐉', img: 'items/pet_dragon.webp', st: { hp: 15, atk: 15, def: 15, crit: 5, expb: 8 } },
-  { id: 'pet_phoenix', cat: 'pet', name: 'Tiểu phượng hoàng', price: 700, e: '🔥', img: 'items/pet_phoenix.webp', st: { hp: 18, atk: 16, spd: 15, crit: 5, expb: 8 } },
-  { id: 'pet_huyenvu', cat: 'pet', name: 'Tiểu huyền vũ', price: 700, e: '🐢', img: 'items/pet_huyenvu.webp', st: { hp: 20, atk: 10, def: 20, crit: 3, expb: 8 } },
+  { id: 'pet_tiger', cat: 'pet', name: 'Bạch hổ con', rare: 1, price: 1500, e: '🐯', img: 'items/pet_tiger.webp', st: { atk: 22, crit: 8, hit: 6 }, sp: { k: 'tiger', n: 'Bạch Hổ Phá Giáp', cd: 2.2, pen: 40, d: 'Chí mạng ×2.2 (thường ×1.8), bỏ qua 40% giáp boss' } },
+  { id: 'pet_dragon', cat: 'pet', name: 'Tiểu thanh long', rare: 1, price: 1500, e: '🐉', img: 'items/pet_dragon.webp', st: { hp: 15, atk: 20, def: 15, crit: 6, expb: 10 }, sp: { k: 'double', n: 'Song Long', v: 30, d: '30% tung chiêu cuối 2 lần' } },
+  { id: 'pet_phoenix', cat: 'pet', name: 'Tiểu phượng hoàng', rare: 1, price: 1500, e: '🔥', img: 'items/pet_phoenix.webp', st: { hp: 22, atk: 18, spd: 15, crit: 5, expb: 8 }, sp: { k: 'revive', n: 'Niết Bàn', v: 25, d: 'Gục ngã thì hồi sinh với 25% HP (1 lần mỗi trận)' } },
+  { id: 'pet_huyenvu', cat: 'pet', name: 'Tiểu huyền vũ', rare: 1, price: 1500, e: '🐢', img: 'items/pet_huyenvu.webp', st: { hp: 25, atk: 10, def: 25, crit: 3, expb: 8 }, sp: { k: 'shield', n: 'Huyền Vũ Hộ Thể', v: 30, d: 'Đầu trận có khiên bằng 30% HP tối đa' } },
   { id: 'au_cyan', cat: 'aura', name: 'Linh quang', price: 120, c: '#5ad1ff', img: 'items/au_cyan.webp', st: { expb: 2 } },
   { id: 'au_gold', cat: 'aura', name: 'Kim quang', price: 260, c: '#ffd24d', img: 'items/au_gold.webp', st: { expb: 3, luck: 2 } },
   { id: 'au_purple', cat: 'aura', name: 'Tử khí đông lai', price: 420, c: '#b57bff', img: 'items/au_purple.webp', st: { expb: 4, luck: 3, hit: 2 } },
@@ -3067,7 +3067,7 @@ const itemOf = id => ITEMS.find(i => i.id === id);
 // Khung / hào quang / linh thú đang mang cộng chỉ số (áp trong gStats ở rpg.js). hp/atk/def/spd tính %, crit/hit/luck/expb cộng thẳng.
 const GCOS_ST = ['frame', 'aura', 'pet'];
 const GPET_PCT = { hp: 1, atk: 1, def: 1, spd: 1 };
-const petStTxt = it => it && it.st ? Object.entries(it.st).map(([k, v]) => (GPET_PCT[k] ? GSTATN[k] + ' +' + v + '%' : GSTATN[k].replace('%', '') + ' +' + v + (k === 'hit' || k === 'luck' ? '' : '%'))).join(' · ') : '';
+const petStTxt = it => (it && it.st ? Object.entries(it.st).map(([k, v]) => (GPET_PCT[k] ? GSTATN[k] + ' +' + v + '%' : GSTATN[k].replace('%', '') + ' +' + v + (k === 'hit' || k === 'luck' ? '' : '%'))).join(' · ') : '') + (it && it.sp ? ` · ✨ Tứ Linh: ${it.sp.n} (${it.sp.d})` : '');
 const owned = it => it.price === 0 || !!S.inv[it.id];
 const single = cat => cat === 'char' || cat === 'title'; // luôn có đúng 1 món được chọn
 const isOn = it => it.cat === 'char' ? (S.hero.char || 'kiem') === it.id : it.cat === 'title' ? (S.equip.title || 'tt_0') === it.id : S.equip[it.cat] === it.id;
