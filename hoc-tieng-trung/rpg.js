@@ -410,16 +410,32 @@ function gQuestion() {
 }
 // ---------- trận đánh ----------
 let GB = null, GTM = null;
+// Tứ Linh (linh thú hiếm ở Phường thị): hiệu ứng đặc biệt trong trận, ngoài chỉ số. Số liệu nằm ở ITEMS[].sp (index.html)
+const gPetSp = k => { const sp = GB && GB.psp; return sp && sp.k === k ? sp : null; };
+// Phượng Hoàng: chết thì hồi sinh 1 lần mỗi trận với sp.v% HP tối đa
+function gPetRevive() {
+  const sp = gPetSp('revive'); if (!sp || GB.revived || GB.php > 0) return false;
+  GB.revived = true; GB.php = Math.round(GB.pmax * sp.v / 100); GB.poison = 0; gBars();
+  gArenaFx('block', { txt: '🔥 Niết Bàn: hồi sinh ' + sp.v + '% HP' });
+  const lg = $('#gb-log'); if (lg) lg.insertAdjacentHTML('afterbegin', `<div>🔥 <b>Phượng Hoàng Niết Bàn</b>: hồi sinh với ${GB.php} HP</div>`);
+  return true;
+}
+// Huyền Vũ: khiên hấp thụ sát thương trước khi trừ HP; trả về phần sát thương còn lại
+function gPetAbsorb(d) {
+  if (!GB.shield || d <= 0) return d;
+  const a = Math.min(GB.shield, d); GB.shield -= a; return d - a;
+}
 function gHit() {
   const st = GB.st, W = gW(), bs = GBOSS[W.boss];
   const hc = Math.min(.97, Math.max(.55, st.hit / (st.hit + bs.eva)));
   if (Math.random() > hc) return { miss: true, dmg: 0 };
   let d = st.atk * (.9 + Math.random() * .2), crit = false, charmed = false;
-  if (Math.random() * 100 < st.crit) { d *= 1.8; crit = true; }
+  const tiger = gPetSp('tiger'); // Bạch Hổ: chí mạng mạnh hơn + xuyên giáp boss
+  if (Math.random() * 100 < st.crit) { d *= tiger ? tiger.cd : 1.8; crit = true; }
   d *= 1 + Math.min(.3, GB.combo * .03);
   d *= 1 + (st.fx.burn || 0) / 100;
   d *= GB.mu.dmg;
-  d = Math.max(1, d - W.def * (1 - (st.fx.pierce || 0) / 100) * .5);
+  d = Math.max(1, d - W.def * (1 - Math.min(100, (st.fx.pierce || 0) + (tiger ? tiger.pen : 0)) / 100) * .5);
   if (bs.ab === 'charm' && Math.random() < .15) { d *= .4; charmed = true; }
   if (bs.ab === 'shield') d *= .85;
   return { dmg: Math.round(d), crit, charmed };
@@ -441,6 +457,9 @@ function gStartBattle(overRi) {
   if (gCD() > 0) return toast('Chưa hồi sức: còn ' + gFmt(gCD()));
   const st = gStats(), t = GCFG.battleSec + (st.fx.swift || 0);
   GB = { W: X || null, mu: null, st, pmax: st.hp, php: st.hp, endAt: Date.now() + t * 1000, total: t, correct: 0, wrong: 0, dmg: 0, poison: 0, combo: 0, over: false, locked: false, drops: [], q: null, log: '' };
+  const pet = typeof itemOf === 'function' && S.equip ? itemOf(S.equip.pet) : null;
+  GB.psp = pet && pet.sp ? pet.sp : null; GB.shield = 0; GB.revived = false;
+  if (gPetSp('shield')) GB.shield = GB.shieldMax = Math.round(st.hp * GB.psp.v / 100); // Huyền Vũ: khiên đầu trận
   GB.mu = gMatchup();
   S.nextBattle = Date.now() + GCFG.cooldownH * 3600000; W.battles++; save();
   gDrawBattle(); gNextQ();
@@ -456,7 +475,7 @@ function gTick() {
 function gBars() {
   const W = gW(), hb = $('#gb-bh'), pb = $('#gb-ph');
   if (hb) { hb.style.width = Math.max(0, W.hp / W.max * 100) + '%'; $('#gb-bt').textContent = Math.max(0, W.hp) + ' / ' + W.max; }
-  if (pb) { pb.style.width = Math.max(0, GB.php / GB.pmax * 100) + '%'; $('#gb-pt').textContent = Math.max(0, Math.round(GB.php)) + ' / ' + GB.pmax; }
+  if (pb) { pb.style.width = Math.max(0, GB.php / GB.pmax * 100) + '%'; $('#gb-pt').textContent = Math.max(0, Math.round(GB.php)) + ' / ' + GB.pmax + (GB.shield > 0 ? ' · 🛡️ ' + Math.round(GB.shield) : ''); }
 }
 // ---------- ảnh boss: chibi nền trong suốt trong bosses/<id>.webp (quay mặt sang phải); thiếu file thì dùng ảnh cũ nhúng trong game-data.js ----------
 const gBossSrc = id => 'bosses/' + id + '.webp';
@@ -583,7 +602,7 @@ function gDrawBattle() {
 }
 function gNextQ() {
   if (!GB || GB.over) return;
-  if (GB.poison > 0) { const pd = GB.poison * Math.max(2, Math.round(gW().atk * .05)) * (GB.W ? GCFG.overTaken : 1); GB.php -= pd; gBars(); gArenaFx('dot', { dmg: pd }); if (GB.php <= 0) return gEndBattle('dead'); }
+  if (GB.poison > 0) { const pd = GB.poison * Math.max(2, Math.round(gW().atk * .05)) * (GB.W ? GCFG.overTaken : 1); GB.php -= gPetAbsorb(pd); gBars(); gArenaFx('dot', { dmg: pd }); if (GB.php <= 0 && !gPetRevive()) return gEndBattle('dead'); }
   const q = GB.q = gQuestion(); GB.locked = false;
   $('#gb-q').innerHTML = `${q.stem}<div id="gb-o">${q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="kn">${i + 1}</span>${o.label}</button>`).join('')}</div>`;
   $('#gb-cb').textContent = GB.combo ? 'Liên kích x' + GB.combo : '';
@@ -611,8 +630,14 @@ function gAnswer(i) {
     if (window.fxOnRight) log += fxOnRight(GB); // hiệu ứng hỗ trợ của nhân vật gacha (features.js)
     if (GB.combo % (window.fxUltCombo ? fxUltCombo() : GULT_COMBO) === 0) { // chiêu cuối theo hệ nhân vật: chắc chắn trúng, sát thương ×GULT_MULT
       const uh = gHit(), ud = Math.round((uh.miss ? Math.max(1, GB.st.atk * GB.mu.dmg - W.def * .5) : uh.dmg) * GULT_MULT * (window.fxUltMul ? fxUltMul() : 1)), ue = gUltEl();
+      const dragon = gPetSp('double'); // Thanh Long: xác suất tung tuyệt kỹ lần 2
+      if (dragon && Math.random() * 100 < dragon.v) { const uh2 = gHit(), ud2 = Math.round((uh2.miss ? Math.max(1, GB.st.atk * GB.mu.dmg - W.def * .5) : uh2.dmg) * GULT_MULT * (window.fxUltMul ? fxUltMul() : 1)); total += ud2; GB.ult2 = ud2; log = `🐉 <b>Song Long</b>: tuyệt kỹ lần 2 thêm ${ud2} sát thương<br>` + log; }
       total += ud; ult = ue; ultDmg = ud; log = ((window.vfxSkillLog && vfxSkillLog(GB.combo, window.fxUltCombo ? fxUltCombo() : GULT_COMBO, ud)) || `🌟 <b>Chiêu cuối ${GULT[ue].h} ${esc(GULT[ue].n)}</b>: ${ud} sát thương<br>`) + log;
     }
+    const sun = gPetSp('sun'); // Kim Ô: thiêu đốt thêm
+    if (sun && total && Math.random() * 100 < sun.v) { const sd = Math.max(1, Math.round(total * sun.p / 100)); total += sd; log += ` · ☀️ Liệt Nhật +${sd}`; }
+    const heal = gPetSp('heal'); // Thanh Loan: hồi máu mỗi câu đúng
+    if (heal && GB.php < GB.pmax) { const hl = Math.min(GB.pmax - GB.php, Math.round(GB.pmax * heal.v / 100)); GB.php += hl; if (hl) log += ` · 🦚 hồi ${hl} HP`; }
     if (total && !ult) gArenaFx('atk', { dmg: total, crit: h.crit });
     if (total) {
       W.hp = Math.max(0, W.hp - total); W.dmg += total; GB.dmg += total;
@@ -623,7 +648,9 @@ function gAnswer(i) {
     GB.wrong++;
     const sv = window.fxOnWrong ? fxOnWrong(GB) : null; // băng giáp / né đòn của nhân vật gacha
     if (!sv || !sv.keepCombo) GB.combo = 0;
-    if (sv) { log = sv.log; gArenaFx('block'); } else { const b = gBossHit(); GB.php -= b.dmg; gArenaFx('hurt', { dmg: b.dmg, crit: b.crit }); log = `💥 ${bs.n} phản công${b.crit ? ' CHÍ MẠNG' : ''}: -${b.dmg} HP`; }
+    const dodge = !sv && gPetSp('dodge') && Math.random() * 100 < GB.psp.v; // Côn Bằng: né phản công
+    if (dodge) { log = `🐋 Cửu Vạn Lý: né được đòn phản công của ${bs.n}`; gArenaFx('block', { txt: '🐋 Né đòn!' }); }
+    else if (sv) { log = sv.log; gArenaFx('block'); } else { const b = gBossHit(), left = gPetAbsorb(b.dmg); GB.php -= left; gArenaFx(left ? 'hurt' : 'block', left ? { dmg: left, crit: b.crit } : { txt: '🐢 Khiên Huyền Vũ đỡ đòn' }); log = `💥 ${bs.n} phản công${b.crit ? ' CHÍ MẠNG' : ''}: -${left} HP${b.dmg > left ? ` (khiên Huyền Vũ đỡ ${b.dmg - left})` : ''}`; }
     if (bs.ab === 'heal') { const hl = Math.round(W.max * .04); W.hp = Math.min(W.max, W.hp + hl); log += ` · quái hồi ${hl}`; }
     if (bs.ab === 'time') { GB.endAt -= 4000; log += ' · -4 giây'; }
     if (bs.ab === 'poison') { GB.poison = Math.min(5, GB.poison + 1); log += ` · trúng độc x${GB.poison}`; }
@@ -639,14 +666,16 @@ function gAnswer(i) {
   };
   const next = () => {
     if (W.hp <= 0) return setTimeout(() => gEndBattle('win'), 900);
-    if (GB.php <= 0) return setTimeout(() => gEndBattle('dead'), 900);
+    if (GB.php <= 0 && !gPetRevive()) return setTimeout(() => gEndBattle('dead'), 900);
     GB.goNext = goQ; GB.nt = setTimeout(goQ, right ? 1100 : 1700);
   };
   if (!ult) return next();
   // chiêu cuối: dừng đồng hồ từ lúc tung chiêu đến khi câu hỏi mới hiện ra
   GB.pauseAt = Date.now(); const tm = $('#gb-tm'); if (tm) tm.textContent = '⏸';
   // arena: diễn chiêu VFX (vfx/) ngay trong sân đấu; asset chưa sẵn sàng thì dùng hiệu ứng canvas dự phòng
-  gUltPlay(ult, { boss: gBossSrc(bs.id), arena: { combo: GB.combo, every: window.fxUltCombo ? fxUltCombo() : GULT_COMBO, dmg: ultDmg } }).then(() => { if (GB && !GB.over) next(); });
+  const ultArgs = dmg => ({ boss: gBossSrc(bs.id), arena: { combo: GB.combo, every: window.fxUltCombo ? fxUltCombo() : GULT_COMBO, dmg } });
+  const u2 = GB.ult2; GB.ult2 = 0;
+  gUltPlay(ult, ultArgs(ultDmg)).then(() => u2 && GB && !GB.over ? gUltPlay(ult, ultArgs(u2)) : null).then(() => { if (GB && !GB.over) next(); });
 }
 function gClaimMilestones(W, lines) {
   [[.25, 20, 0], [.5, 40, 0], [.75, 80, 1], [1, 200, 2]].forEach(([thr, base, bonus]) => {
