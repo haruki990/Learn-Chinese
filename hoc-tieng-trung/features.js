@@ -369,7 +369,7 @@ function cpStartFight(st) {
   CP.B = { round: st.round, boss: st.boss, ri: st.ri, atk: bsS.atk, def: bsS.def, st: stt, pmax: stt.hp, php: stt.hp, combo: 0, dmg: 0, correct: 0, wrong: 0, over: false,
     mdmg: net >= 2 ? 1.75 : net === 1 ? 1.5 : net === 0 ? 1 : .8, mtaken: net > 0 ? .85 : net === 0 ? 1 : 1.25, endAt: st.endsAtLocal, total: CP_CFG.sec };
   const B = CP.B;
-  view.innerHTML = gBattleHTML(bs, { p: 'cp', info: `<b>${esc(bs.n)}</b> · ${esc(bs.el)} · cảnh giới ${REALMS[st.ri].n}`,
+  view.innerHTML = gBattleHTML(bs, { p: 'cp', items: 1, info: `<b>${esc(bs.n)}</b> · ${esc(bs.el)} · cảnh giới ${REALMS[st.ri].n}`,
     extra: '<div class="mut" id="cp-ps" style="font-size:12px;padding:0 4px"></div>', hint: 'Phím 1–4 chọn đáp án · Enter sang câu tiếp' });
   clearInterval(CP.tm); CP.tm = setInterval(() => { const el = $('#cp-tm'); if (el && CP && CP.B && !CP.B.over) { const left = Math.max(0, CP.st.endsAtLocal - Date.now()); el.textContent = B.pauseAt ? '⏸' : Math.ceil(left / 1000) + 's'; const tb = $('#cp-tb'); if (tb) tb.style.width = Math.min(100, left / (B.total * 1000) * 100) + '%'; } }, 250);
   cpUpdate(st); cpNextQ();
@@ -402,8 +402,8 @@ function cpNextQ() {
   const sp = $('#gq-spk'); if (sp) sp.onclick = () => speak(q.word);
   if (q.speakOnShow && q.word) speak(q.word);
   $('#nx').onclick = () => { clearTimeout(B.nt); cpNextQ(); };
-  $('#cp-o').onclick = e => { const b = e.target.closest('.opt'); if (b && !B.locked && !B.over) cpAnswer(+b.dataset.i); };
-  biMount($('#cp-q'), B, 'coop');
+  $('#cp-o').onclick = e => { const b = e.target.closest('.opt'); if (b && !B.locked && !B.over) { cpAnswer(+b.dataset.i); biMount(null, B, 'coop'); } };
+  biMount(null, B, 'coop');
 }
 function cpHit(B, mul) {
   const st = B.st;
@@ -511,26 +511,38 @@ buyItem = function (id) {
 function biShopCounts() {
   BITEMS.forEach(b => { const btn = view.querySelector(`[data-buy="${b.id}"]`), sm = btn && btn.closest('.item') && btn.closest('.item').querySelector('small'); if (sm) sm.insertAdjacentHTML('beforeend', ` · <b>đang có ${biInv()[b.id] || 0}</b>`); });
 }
+// khung vật phẩm bên phải trận boss (#gb-it / #cp-it). Luôn hiện đủ 6 loại để người chơi biết dùng ở đâu; chưa có thì mờ + chỉ tới Tiên Phủ.
+const BI_NEEDQ = { reveal: 1, half: 1, freeze: 1 }; // cần câu hỏi đang mở
+const biPre = mode => mode === 'coop' ? 'cp' : 'gb';
 function biMount(host, B, mode) {
-  if (!host || !B || B.over) return;
+  const p = biPre(mode), box = document.getElementById(p + '-it');
+  if (!box || !B) return;
   B.biUsed = B.biUsed || {};
-  const inv = biInv(), list = BITEMS.filter(b => (inv[b.id] || 0) > 0);
-  const old = host.querySelector('.bi-bar'); if (old) old.remove();
-  if (!list.length) return;
-  host.insertAdjacentHTML('beforeend', `<div class="bi-bar" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px">${list.map(b => {
-    const used = B.biUsed[b.k] || 0, off = used >= BI_MAX || (mode === 'coop' && b.k === 'freeze');
-    return `<button data-bi="${b.k}" title="${esc(b.d)}" ${off ? 'disabled' : ''} style="padding:4px 9px;font-size:13px;border-radius:99px;display:inline-flex;align-items:center;gap:4px"><img src="items/${b.id}.webp" alt="" style="width:22px;height:22px;object-fit:contain"> ${esc(b.name)} ×${inv[b.id]}</button>`;
-  }).join('')}</div>`);
-  host.querySelector('.bi-bar').onclick = e => { const b = e.target.closest('[data-bi]'); if (b && !b.disabled) biUse(b.dataset.bi, B, mode, host); };
+  const inv = biInv(), dead = mode === 'coop' && B.php <= 0;
+  box.innerHTML = `<h4>🎒 Vật phẩm</h4>${BITEMS.map((b, i) => {
+    const n = inv[b.id] || 0, used = B.biUsed[b.k] || 0, left = BI_MAX - used;
+    const act = (b.k === 'guard' && B.iguard) || (b.k === 'power' && B.ipow) || (b.k === 'freeze' && B.freezeQ);
+    const off = n > 0 && (B.over || dead || left <= 0 || (mode === 'coop' && b.k === 'freeze') || (BI_NEEDQ[b.k] && B.locked) || act);
+    const tip = b.name + ' — ' + b.d.replace(/^Trong trận( đánh quái tuần)?: /, '') + (n ? ` (còn ${n}, mỗi trận dùng tối đa ${BI_MAX} lần)` : ' · Chưa có: mua ở Tiên Phủ → Đan dược & Phù');
+    return `<button class="bi${n ? '' : ' no'}${act ? ' act' : ''}" data-bi="${b.k}" title="${esc(tip)}" aria-label="${esc(tip)}" ${off ? 'disabled' : ''}><u>${n}</u><img src="items/${b.id}.webp" alt=""><b>${esc(b.name)}</b><s>${act ? 'đang hiệu lực' : n ? (mode === 'coop' && b.k === 'freeze' ? 'chỉ đánh quái tuần' : `lượt ${used}/${BI_MAX}`) : 'chưa có'}</s></button>`;
+  }).join('')}<div class="bi-shop">Mua thêm ở Tiên Phủ → Đan dược &amp; Phù</div>`;
+  box.onclick = e => {
+    const b = e.target.closest('[data-bi]'); if (!b || b.disabled) return;
+    const def = BITEMS.find(x => x.k === b.dataset.bi);
+    if (!(biInv()[def.id] > 0)) return toast(`${def.e} Chưa có ${def.name}. Mua ở Tiên Phủ → Đan dược & Phù.`);
+    biUse(def.k, B, mode, document.getElementById(p + '-q'));
+  };
 }
 function biUse(k, B, mode, host) {
   const def = BITEMS.find(b => b.k === k), inv = biInv();
-  if (!def || !(inv[def.id] > 0) || B.over || B.locked) return;
-  const opts = [...host.querySelectorAll('.opt')], q = B.q; if (!q || !opts.length) return;
-  const okIdx = q.opts.findIndex(o => o.ok);
+  if (!def || !(inv[def.id] > 0) || B.over || !host) return;
+  if ((B.biUsed[k] || 0) >= BI_MAX) return toast(`Mỗi trận chỉ dùng ${def.name} tối đa ${BI_MAX} lần.`);
+  const opts = [...host.querySelectorAll('.opt')], q = B.q;
+  if (BI_NEEDQ[k] && (B.locked || !q || !opts.length)) return toast('Hãy dùng khi đang có câu hỏi.');
+  const okIdx = q ? q.opts.findIndex(o => o.ok) : -1;
   let msg = '';
   if (k === 'reveal') { opts[okIdx].style.outline = '3px solid #e0b84f'; opts[okIdx].style.boxShadow = '0 0 12px #e0b84f'; msg = 'Đáp án đúng đã sáng lên'; }
-  else if (k === 'half') { const wrong = opts.filter((o, i) => i !== okIdx && !o.disabled); shuffle(wrong).slice(0, 2).forEach(o => { o.disabled = true; o.style.opacity = '.25'; }); msg = 'Đã xóa 2 đáp án sai'; }
+  else if (k === 'half') { const wrong = opts.filter((o, i) => i !== okIdx && !o.disabled); if (!wrong.length) return; shuffle(wrong).slice(0, 2).forEach(o => { o.disabled = true; o.style.opacity = '.25'; }); msg = 'Đã xóa 2 đáp án sai'; }
   else if (k === 'freeze') { if (mode === 'coop' || B.pauseAt) return; B.pauseAt = Date.now(); B.freezeQ = true; const tm = $('#gb-tm'); if (tm) tm.textContent = '⏸'; msg = 'Đồng hồ dừng tới khi bạn trả lời'; }
   else if (k === 'heal') { if (B.php >= B.pmax) return toast('HP đang đầy.'); const h = Math.round(B.pmax * .4); B.php = Math.min(B.pmax, B.php + h); msg = `Hồi ${h} HP`; if (mode === 'solo') gBars(); else cpUpdate(CP.st); }
   else if (k === 'guard') { if (B.iguard) return toast('Kim Chung Tráo đang có hiệu lực.'); B.iguard = true; msg = 'Lần sai kế tiếp không mất HP'; }
@@ -539,14 +551,15 @@ function biUse(k, B, mode, host) {
   toast(`${def.e} ${def.name}: ${msg}`);
   biMount(host, B, mode);
 }
-// trận đánh quái tuần: gắn thanh vật phẩm dưới mỗi câu hỏi
+// trận đánh quái tuần: cập nhật khung vật phẩm mỗi câu hỏi và sau mỗi lần trả lời
 const fx_gNextQ = gNextQ;
-gNextQ = function () { fx_gNextQ(); if (GB && !GB.over) biMount($('#gb-q'), GB, 'solo'); };
+gNextQ = function () { fx_gNextQ(); if (GB && !GB.over) biMount(null, GB, 'solo'); };
 const fx_gAnswer = gAnswer;
 gAnswer = function (i) {
   if (GB && GB.freezeQ) { GB.endAt += Date.now() - GB.pauseAt; GB.pauseAt = 0; GB.freezeQ = false; } // hết Định Thời Phù khi đã trả lời
-  const bar = document.querySelector('#gb-q .bi-bar'); if (bar) bar.remove();
-  return fx_gAnswer(i);
+  const r = fx_gAnswer(i);
+  if (GB && !GB.over) biMount(null, GB, 'solo');
+  return r;
 };
 const fx_gHit = gHit;
 gHit = function () {
