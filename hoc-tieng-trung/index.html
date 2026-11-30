@@ -133,7 +133,7 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <script src="avatars-data.js"></script>
 <script src="game-data.js"></script>
 <script src="rpg-data.js?v=20261129f"></script>
-<script src="rpg.js?v=20261129qz"></script>
+<script src="rpg.js?v=20261130sl"></script>
 <script src="ult-fx.js?v=20261129i"></script>
 <script>window.VFX_VER = "20261129pv";</script>
 <script src="vfx/vfx-engine.js?v=20261129pv"></script>
@@ -3065,7 +3065,7 @@ const ITEMS = META.map(m => ({ id: m.id, cat: 'char', name: m.name, kind: m.kind
   { id: 'pet_fox', cat: 'pet', name: 'Cửu vĩ hồ', price: 450, e: '🦊', img: 'items/pet_fox.webp', st: { atk: 12, crit: 4, luck: 2 } },
   { id: 'pet_crane', cat: 'pet', name: 'Tiên hạc', price: 300, e: '🦢', img: 'items/pet_crane.webp', st: { spd: 18, hit: 5, expb: 6 } },
   { id: 'pet_tiger', cat: 'pet', name: 'Bạch hổ con', rare: 1, price: 1500, e: '🐯', img: 'items/pet_tiger.webp', st: { atk: 22, crit: 8, hit: 6 }, sp: { k: 'tiger', n: 'Bạch Hổ Phá Giáp', cd: 2.2, pen: 40, d: 'Chí mạng ×2.2 (thường ×1.8), bỏ qua 40% giáp boss' } },
-  { id: 'pet_dragon', cat: 'pet', name: 'Tiểu thanh long', rare: 1, price: 1500, e: '🐉', img: 'items/pet_dragon.webp', st: { hp: 15, atk: 20, def: 15, crit: 6, expb: 10 }, sp: { k: 'double', n: 'Song Long', v: 30, d: '30% tung chiêu cuối 2 lần' } },
+  { id: 'pet_dragon', cat: 'pet', name: 'Tiểu thanh long', rare: 1, price: 1500, e: '🐉', img: 'items/pet_dragon.webp', st: { hp: 15, atk: 20, def: 15, crit: 6, expb: 10 }, sp: { k: 'double', n: 'Song Long', v: 50, d: '50% tung chiêu 2 lần (boss tuần, vượt cấp, phòng boss online)' } },
   { id: 'pet_phoenix', cat: 'pet', name: 'Tiểu phượng hoàng', rare: 1, price: 1500, e: '🔥', img: 'items/pet_phoenix.webp', st: { hp: 22, atk: 18, spd: 15, crit: 5, expb: 8 }, sp: { k: 'revive', n: 'Niết Bàn', v: 25, d: 'Gục ngã thì hồi sinh với 25% HP (1 lần mỗi trận)' } },
   { id: 'pet_huyenvu', cat: 'pet', name: 'Tiểu huyền vũ', rare: 1, price: 1500, e: '🐢', img: 'items/pet_huyenvu.webp', st: { hp: 25, atk: 10, def: 25, crit: 3, expb: 8 }, sp: { k: 'shield', n: 'Huyền Vũ Hộ Thể', v: 30, d: 'Đầu trận có khiên bằng 30% HP tối đa' } },
   { id: 'pet_kimo', cat: 'pet', name: 'Kim ô', rare: 1, price: 1000, e: '☀️', img: 'items/pet_kimo.webp', st: { atk: 16, crit: 5, spd: 10 }, sp: { k: 'sun', t: 'Thần thú', n: 'Liệt Nhật', v: 15, p: 30, d: 'Mỗi đòn đúng 15% thiêu đốt thêm 30% sát thương' } },
@@ -3199,7 +3199,7 @@ applyFreeze();
 render();
 if (S.refunded) { toast('Đã hoàn ' + S.refunded + ' 💎 cho đồ trang phục cũ, hãy dùng để mua nhân vật mới!'); S.refunded = 0; save(); }
 </script>
-<script src="features.js?v=20261129qz"></script>
+<script src="features.js?v=20261130sl"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="auction.js?v=20261129y"></script><!-- defer: chạy sau sect.js -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

@@ -417,6 +417,10 @@ function gQuestion() {
 let GB = null, GTM = null;
 // Tứ Linh (linh thú hiếm ở Tiên Phủ): hiệu ứng đặc biệt trong trận, ngoài chỉ số. Số liệu nằm ở ITEMS[].sp (index.html)
 const gPetSp = k => { const sp = GB && GB.psp; return sp && sp.k === k ? sp : null; };
+// kỹ năng pet đang trang bị, đọc thẳng từ đồ (dùng cho trận không có GB như phòng boss tông môn/online)
+const gEqPetSp = k => { const p = typeof itemOf === 'function' && S.equip ? itemOf(S.equip.pet) : null; return p && p.sp && p.sp.k === k ? p.sp : null; };
+// Thanh Long (Song Long): hiện chữ to giữa sân đấu ngay trước lần tung chiêu thứ 2 để người chơi thấy được
+function gSongLongFx(dmg) { if (typeof gArSpawn === 'function') gArSpawn(`<div class="ar-n info" style="font-size:20px;color:#7dffb0;text-shadow:0 0 10px #1fa36a">🐉 SONG LONG!<br><small style="font-size:14px">Tung chiêu lần 2 · -${dmg}</small></div>`, 50, 10, 1500); }
 // Phượng Hoàng: chết thì hồi sinh 1 lần mỗi trận với sp.v% HP tối đa
 function gPetRevive() {
   const sp = gPetSp('revive'); if (!sp || GB.revived || GB.php > 0) return false;
@@ -750,7 +754,7 @@ function gAnswer(i) {
     if (GB.combo % (window.fxUltCombo ? fxUltCombo() : GULT_COMBO) === 0) { // chiêu cuối theo hệ nhân vật: chắc chắn trúng, sát thương ×GULT_MULT
       const uh = gHit(), ud = Math.round((uh.miss ? Math.max(1, GB.st.atk * GB.mu.dmg - W.def * .5) : uh.dmg) * GULT_MULT * (window.fxUltMul ? fxUltMul() : 1)), ue = gUltEl();
       const dragon = gPetSp('double'); // Thanh Long: xác suất tung tuyệt kỹ lần 2
-      if (dragon && Math.random() * 100 < dragon.v) { const uh2 = gHit(), ud2 = Math.round((uh2.miss ? Math.max(1, GB.st.atk * GB.mu.dmg - W.def * .5) : uh2.dmg) * GULT_MULT * (window.fxUltMul ? fxUltMul() : 1)); total += ud2; GB.ult2 = ud2; log = `🐉 <b>Song Long</b>: tuyệt kỹ lần 2 thêm ${ud2} sát thương<br>` + log; }
+      if (dragon && Math.random() * 100 < dragon.v) { const uh2 = gHit(), ud2 = Math.round((uh2.miss ? Math.max(1, GB.st.atk * GB.mu.dmg - W.def * .5) : uh2.dmg) * GULT_MULT * (window.fxUltMul ? fxUltMul() : 1)); total += ud2; GB.ult2 = ud2; log = `🐉 <b>Song Long</b>: tung chiêu lần 2 thêm ${ud2} sát thương<br>` + log; }
       total += ud; ult = ue; ultDmg = ud; log = ((window.vfxSkillLog && vfxSkillLog(GB.combo, window.fxUltCombo ? fxUltCombo() : GULT_COMBO, ud)) || `🌟 <b>Chiêu cuối ${GULT[ue].h} ${esc(GULT[ue].n)}</b>: ${ud} sát thương<br>`) + log;
     }
     const sun = gPetSp('sun'); // Kim Ô: thiêu đốt thêm
@@ -794,7 +798,7 @@ function gAnswer(i) {
   // arena: diễn chiêu VFX (vfx/) ngay trong sân đấu; asset chưa sẵn sàng thì dùng hiệu ứng canvas dự phòng
   const ultArgs = dmg => ({ boss: gBossSrc(bs.id), arena: { combo: GB.combo, every: window.fxUltCombo ? fxUltCombo() : GULT_COMBO, dmg } });
   const u2 = GB.ult2; GB.ult2 = 0;
-  gUltPlay(ult, ultArgs(ultDmg)).then(() => u2 && GB && !GB.over ? gUltPlay(ult, ultArgs(u2)) : null).then(() => { if (GB && !GB.over) next(); });
+  gUltPlay(ult, ultArgs(ultDmg)).then(() => { if (!u2 || !GB || GB.over) return null; gSongLongFx(u2); return gUltPlay(ult, ultArgs(u2)); }).then(() => { if (GB && !GB.over) next(); });
 }
 function gClaimMilestones(W, lines) {
   [[.25, 20, 0], [.5, 40, 0], [.75, 80, 1], [1, 200, 2]].forEach(([thr, base, bonus]) => {

@@ -425,7 +425,10 @@ async function cpAnswer(i) {
     total = cpHit(B); log = total ? `⚔️ ${total} sát thương` : '💨 Trượt!';
     if (B.combo % fxUltCombo() !== 0) gArenaFx(total ? 'atk' : 'miss', { dmg: total });
     const c = fxCur(); if (c && c.fx === 'heal') { const h = Math.round(B.pmax * c.v / 100); B.php = Math.min(B.pmax, B.php + h); log += ` · 💚 +${h} HP`; }
-    if (B.combo % fxUltCombo() === 0) { const ud = Math.max(1, cpHit(B, GULT_MULT * fxUltMul())); total += ud; ult = gUltEl(); B.ultDmg = ud; log = ((window.vfxSkillLog && vfxSkillLog(B.combo, fxUltCombo(), ud)) || `🌟 <b>Chiêu cuối</b>: ${ud} sát thương<br>`) + log; }
+    if (B.combo % fxUltCombo() === 0) { const ud = Math.max(1, cpHit(B, GULT_MULT * fxUltMul())); total += ud; ult = gUltEl(); B.ultDmg = ud; B.ult2 = 0;
+      const dragon = typeof gEqPetSp === 'function' && gEqPetSp('double'); // Thanh Long: xác suất tung chiêu lần 2
+      if (dragon && Math.random() * 100 < dragon.v) { const ud2 = Math.max(1, cpHit(B, GULT_MULT * fxUltMul())); total += ud2; B.ult2 = ud2; log = `🐉 <b>Song Long</b>: tung chiêu lần 2 thêm ${ud2} sát thương<br>` + log; }
+      log = ((window.vfxSkillLog && vfxSkillLog(B.combo, fxUltCombo(), ud)) || `🌟 <b>Chiêu cuối</b>: ${ud} sát thương<br>`) + log; }
     if (total && B.st.fx.vamp) B.php = Math.min(B.pmax, B.php + Math.round(total * B.st.fx.vamp / 100));
     B.dmg += total;
     if (total) cpApi('hit', { room: CP.room, pid: CP.pid, dmg: total, round: B.round }).then(r => { if (r && r.kill) { B.kill = true; toast('🗡️ Bạn đã kết liễu boss!'); } }).catch(() => {});
@@ -440,7 +443,10 @@ async function cpAnswer(i) {
   $('#cp-log').innerHTML = `${log}<div class="mut" style="margin-top:4px">${q.expl}</div>`;
   const nx = $('#nx'); if (nx) nx.classList.remove('hide');
   const next = () => { if (!CP || !CP.B || CP.B !== B || B.over) return; B.nt = setTimeout(cpNextQ, right ? 1100 : 1700); };
-  if (ult) { B.pauseAt = 1; await gUltPlay(ult, { boss: gBossSrc(GBOSS[B.boss].id), arena: { combo: B.combo, every: fxUltCombo(), dmg: B.ultDmg } }); B.pauseAt = 0; }
+  if (ult) { B.pauseAt = 1; const ua = dmg => ({ boss: gBossSrc(GBOSS[B.boss].id), arena: { combo: B.combo, every: fxUltCombo(), dmg } });
+    await gUltPlay(ult, ua(B.ultDmg));
+    if (B.ult2 && CP && CP.B === B && !B.over) { gSongLongFx(B.ult2); await gUltPlay(ult, ua(B.ult2)); }
+    B.pauseAt = 0; }
   next();
 }
 function cpEnd(st) {
