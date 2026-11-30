@@ -11,6 +11,8 @@ const GCFG = {
   // HP quái tuần theo cảnh giới của người chơi (Luyện Khí... Độ Kiếp). Quái luôn cùng cảnh giới với bạn.
   bossHp: [2000, 4800, 8400, 13000, 19000, 27000, 36000, 48000, 64000],
   bossHpMul: 2,       // nhân máu mọi boss (quái tuần, vượt cấp, phòng online/tông môn). Thưởng mỗi trận vẫn tính theo máu gốc ở bảng trên
+  weekHpMul: 10,      // nhân thêm máu riêng quái tuần + quái vượt cấp (đánh nhiều lần trong tuần mới hạ được, máu giữ giữa các trận)
+  weekAtkMul: 2,      // nhân sát thương quái tuần + quái vượt cấp gây cho người chơi
   timeBonus: 1,       // mỗi câu đúng khi đánh quái được cộng thêm bao nhiêu giây vào tổng thời gian
   xpDayCap: 700,      // tu vi chuẩn mỗi ngày, dùng để tính độ dài cảnh giới
   xpDayLimit: false,  // true = chặn tu vi nhận mỗi ngày ở mức xpDayCap; false = không giới hạn
@@ -273,14 +275,21 @@ function gBossStats(ri) {
   const M = [1, 1.9, 3.3, 5.5, 9, 14.5, 14.5, 23, 38][ri], typAtk = 26 + 36 * ri + 18 * M, typHp = 220 + 270 * ri + 190 * M;
   return { max: gBossHp(ri), atk: Math.round(typHp * .09), def: Math.round(typAtk * .3) };
 }
+// chỉ số riêng quái tuần/vượt cấp: máu ×weekHpMul, ATK ×weekAtkMul (phòng online/tông môn vẫn dùng gBossStats)
+function gWeekStats(ri) {
+  const b = gBossStats(ri);
+  return { max: Math.round(b.max * (GCFG.weekHpMul || 1)), atk: Math.round(b.atk * (GCFG.weekAtkMul || 1)), def: b.def };
+}
+// máu gốc của quái tuần (bỏ cả bossHpMul lẫn weekHpMul) để thưởng mỗi trận theo sát thương không bị giảm khi tăng máu
+const gWeekBase = max => gBossBase(max) / (GCFG.weekHpMul || 1);
 function gEnsureWeek() {
-  const k = gWeekIdx(), ri = gBossRi(), b = gBossStats(ri);
+  const k = gWeekIdx(), ri = gBossRi(), b = gWeekStats(ri);
   if (!S.week || S.week.k !== k) {
     if (S.week) { S.hist.push({ k: S.week.k, boss: S.week.boss, dmg: S.week.dmg, max: S.week.max, dead: S.week.dead }); S.hist = S.hist.slice(-12); }
     const boss = ((k % GBOSS.length) + GBOSS.length) % GBOSS.length;
     S.week = { k, boss, ri, max: b.max, hp: b.max, atk: b.atk, def: b.def, dmg: 0, battles: 0, claimed: [], dead: false };
     save();
-  } else if ((S.week.ri == null ? -1 : S.week.ri) < ri || (S.week.ri === ri && S.week.max !== b.max)) { // bạn đột phá giữa tuần: quái lớn theo cảnh giới, giữ nguyên % máu còn lại
+  } else if ((S.week.ri == null ? -1 : S.week.ri) < ri || (S.week.ri === ri && (S.week.max !== b.max || S.week.atk !== b.atk))) { // bạn đột phá giữa tuần: quái lớn theo cảnh giới, giữ nguyên % máu còn lại
     const frac = S.week.max ? S.week.hp / S.week.max : 1;
     Object.assign(S.week, { ri, max: b.max, hp: Math.round(frac * b.max), atk: b.atk, def: b.def }); save();
   }
@@ -294,8 +303,9 @@ function gOverList() {
   for (let d = 1; d <= GCFG.overMax; d++) {
     const ri = base + d; if (ri >= GCFG.bossHp.length) break;
     let X = S.wx.r[ri];
-    if (!X) { const b = gBossStats(ri); X = { k: W.k, boss: W.boss, ri, max: b.max, hp: b.max, atk: b.atk, def: b.def, dmg: 0, battles: 0, claimed: [], dead: false }; }
-    else if (X.max !== gBossHp(ri)) { const m = gBossHp(ri); X.hp = Math.round((X.max ? X.hp / X.max : 1) * m); X.max = m; } // đổi máu boss: giữ nguyên % máu còn lại
+    const b = gWeekStats(ri);
+    if (!X) { X = { k: W.k, boss: W.boss, ri, max: b.max, hp: b.max, atk: b.atk, def: b.def, dmg: 0, battles: 0, claimed: [], dead: false }; }
+    else if (X.max !== b.max || X.atk !== b.atk) { const m = b.max; X.hp = Math.round((X.max ? X.hp / X.max : 1) * m); X.max = m; X.atk = b.atk; } // đổi máu/ATK boss: giữ nguyên % máu còn lại
     X.x = d; out.push(X);
   }
   return out;
@@ -844,8 +854,8 @@ function gClaimMilestones(W, lines) {
 function gEndBattle(reason, silent) {
   if (!GB || GB.over) return; GB.over = true; clearInterval(GTM);
   const W = gW(), bs = GBOSS[W.boss], lines = [];
-  const frac = W.max ? GB.dmg / gBossBase(W.max) : 0;
-  const om = gOverMul(), ls = Math.round(lsGain(Math.round(8 + Math.min(60, GB.dmg / (gBossBase(W.max) / 30)))) * om), cores = Math.max(1, Math.round(frac * 30 * om)), xp = 15 + GB.correct * 8;
+  const frac = W.max ? GB.dmg / gWeekBase(W.max) : 0;
+  const om = gOverMul(), ls = Math.round(lsGain(Math.round(8 + Math.min(60, GB.dmg / (gWeekBase(W.max) / 30)))) * om), cores = Math.max(1, Math.round(frac * 30 * om)), xp = 15 + GB.correct * 8;
   S.ls += ls; S.cores += cores;
   gClaimMilestones(W, lines);
   let story = false;
