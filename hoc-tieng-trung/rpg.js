@@ -598,6 +598,22 @@ body:has(.gbs-w) #cl-bar{display:none}
 .gbw-qa>.card{margin:0;padding:14px 14px 12px;flex:none}
 .gbw-qa .opt{margin-top:7px;padding:10px 12px}
 .gbs .gbw-qa>.mut:last-child{min-height:40px;text-align:center;color:#d6d3ca;text-shadow:0 1px 2px #000;font-size:14px}
+/* khung vật phẩm bên phải (đánh quái tuần + phòng boss online) */
+.gbw.gbw-i{--iw:96px;grid-template-columns:var(--qw) auto var(--iw);grid-template-areas:"qa st it"}
+.gbw-i .gbw-st{width:min(1280px,calc(100cqw - 40px - var(--qw) - var(--iw)),calc((100cqh - 20px) * 16 / 9))}
+.gbw-it{grid-area:it;display:flex;flex-direction:column;gap:6px;max-height:calc(100cqh - 20px);min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:12px;background:linear-gradient(180deg,rgba(10,9,14,.72),rgba(10,9,14,.5));box-shadow:0 0 0 1px rgba(224,184,79,.35);box-sizing:border-box;scrollbar-width:thin}
+.gbw-it::-webkit-scrollbar{width:4px;height:0}
+.gbw-it h4{margin:0 0 2px;font-size:12px;text-align:center;color:#e0b84f;letter-spacing:.3px;white-space:nowrap}
+.gbw-it .bi{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:6px 3px 5px;min-width:0;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f1ece0;font-size:11px;line-height:1.2;text-align:center;cursor:pointer;box-shadow:none;transition:transform .12s,background .15s,border-color .15s}
+.gbw-it .bi img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.gbw-it .bi b{font-weight:600;font-size:11px;white-space:normal}
+.gbw-it .bi u{position:absolute;top:3px;right:4px;min-width:18px;padding:0 4px;border-radius:99px;background:#e0b84f;color:#1a1410;font-size:11px;font-weight:700;text-decoration:none;line-height:16px}
+.gbw-it .bi s{font-size:10px;color:#bdb6a6;text-decoration:none}
+.gbw-it .bi:not(:disabled):not(.no):hover{background:rgba(224,184,79,.18);border-color:#e0b84f;transform:translateY(-1px)}
+.gbw-it .bi.no{opacity:.42}.gbw-it .bi.no u{background:#5a5650;color:#ddd}
+.gbw-it .bi:disabled{opacity:.35;cursor:not-allowed}
+.gbw-it .bi.act{border-color:#ffd23f;box-shadow:0 0 8px rgba(255,210,63,.55)}
+.gbw-it .bi-shop{font-size:10px;color:#bdb6a6;text-align:center;line-height:1.3}
 @media (max-width:820px) and (orientation:portrait),(max-width:560px){
   .gbw{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"st" "qa";gap:6px;padding:6px;align-content:stretch;align-items:start}
   .gbw-st{width:100%;aspect-ratio:4/3}
@@ -609,6 +625,15 @@ body:has(.gbs-w) #cl-bar{display:none}
   .gbw-qa{gap:6px}
   .gbw-qa>.card{padding:8px 10px}
   .gbw-qa .opt{margin-top:6px;padding:7px 10px;font-size:15px}
+  .gbw.gbw-i{grid-template-columns:100%;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"st" "it" "qa"}
+  .gbw-i .gbw-st{width:100%;aspect-ratio:16/11} /* thấp hơn 4:3 một chút để chừa chỗ cho hàng vật phẩm */
+  .gbw-it{flex-direction:row;align-items:stretch;overflow-x:auto;overflow-y:hidden;max-height:none;padding:4px;gap:4px}
+  .gbw-it h4{display:none}
+  .gbw-it{scrollbar-width:none}
+  .gbw-it .bi{flex:1 0 44px;padding:2px}
+  .gbw-it .bi img{width:30px;height:30px}
+  .gbw-it .bi b,.gbw-it .bi s,.gbw-it .bi-shop{display:none}
+  .gbw-it .bi u{top:1px;right:2px;font-size:10px;line-height:14px;min-width:14px;padding:0 3px}
   .gbw-inf{display:none}
 }
 @media (max-height:520px) and (orientation:landscape){
@@ -621,6 +646,13 @@ body:has(.gbs-w) #cl-bar{display:none}
   .gbw-qa .opt{margin-top:0;padding:6px 8px;font-size:15px}
   .gbw-qa #gb-o,.gbw-qa #cp-o{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
   .gbw-hb .gbw-nm>span:not(.gbw-v){display:none}
+  .gbw.gbw-i{--iw:58px}
+  .gbw-i .gbw-st{width:min(calc(100cqw - 24px - var(--qw) - var(--iw)),calc((100cqh - 12px) * 16 / 9))}
+  .gbw-it{padding:3px;gap:3px;max-height:calc(100cqh - 12px);scrollbar-width:none}
+  .gbw-it h4,.gbw-it .bi b,.gbw-it .bi s,.gbw-it .bi-shop{display:none}
+  .gbw-it .bi{padding:3px 1px;flex:none}
+  .gbw-it .bi img{width:30px;height:30px}
+  .gbw-it .bi u{top:1px;right:1px;font-size:10px;line-height:14px;min-width:14px;padding:0 3px}
   .gbw-inf{display:none}
   .gbw-tm{padding:3px 8px}.gbw-tm b{font-size:17px}
 }
@@ -686,7 +718,7 @@ function gArHurt(o, vfx) {
 // o: { p, sub: dòng nhỏ dưới máu boss, info: dòng hệ/khắc chế, hint, tm: có thanh thời gian, extra: html thêm dưới log }
 function gBattleHTML(bs, o) {
   const p = o.p;
-  return gScene(bs, `<div class="gbw">
+  return gScene(bs, `<div class="gbw${o.items ? ' gbw-i' : ''}">
   <div class="gbw-st">${gArenaHTML(bs.id, S.hero.char)}
     <div class="gbw-hp gbw-hb"><div class="gbw-nm"><b>${esc(bs.n)}</b><span>${bs.h}</span><span class="gbw-v" id="${p}-bt"></span></div>
       <div class="bar"><i id="${p}-bh" style="width:100%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 55%),linear-gradient(90deg,#9e2a1f,#e0503b)"></i></div>${o.sub ? `<div class="gbw-sub">${o.sub}</div>` : ''}</div>
@@ -698,7 +730,7 @@ function gBattleHTML(bs, o) {
     <div class="gbw-tm"><b id="${p}-tm">${o.tm || ''}</b><div class="bar g"><i id="${p}-tb" style="width:100%"></i></div></div>
     ${o.info ? `<div class="gbw-inf">${o.info}</div>` : ''}
     <div class="card qz" id="${p}-q"></div>${o.extra || ''}<div id="${p}-log" class="mut">${o.hint || ''}</div>
-  </div></div>`, 'gbs-w');
+  </div>${o.items ? `<div class="gbw-it" id="${p}-it"></div>` : ''}</div>`, 'gbs-w');
 }
 // thanh nộ: 2×N ô (N = số câu đúng liên tiếp để tung chiêu, mặc định 5). Đủ N: nửa đầu sáng (chiêu thường), đủ 2N: cả thanh rực (tuyệt kỹ)
 function gRage(p, combo, ev0) { // ev0: số đòn cho chiêu thường (PvP cố định 5), bỏ trống = theo nhân vật
@@ -713,7 +745,7 @@ function gRage(p, combo, ev0) { // ev0: số đòn cho chiêu thường (PvP c�
 }
 function gDrawBattle() {
   const W = gW(), bs = GBOSS[W.boss];
-  view.innerHTML = gBattleHTML(bs, { p: 'gb', tm: GB.total + 's',
+  view.innerHTML = gBattleHTML(bs, { p: 'gb', tm: GB.total + 's', items: 1,
     sub: W.x ? `⚠️ Vượt ${W.x} cảnh giới · nhận sát thương ×${GCFG.overTaken}` : '',
     info: `<b>${esc(bs.n)}</b> · ${esc(bs.el)} · ${REALMS[W.ri].n} · ${esc(bs.abn)}<br><span class="${GB.mu.cls}">${gElChips(GB.mu.els)} vs ${gElLabel(S.hero.char || 'kiem')}: ${GB.mu.txt}</span>`,
     hint: 'Phím 1–4: chọn đáp án · Enter: sang câu tiếp / bỏ qua chiêu cuối' });
