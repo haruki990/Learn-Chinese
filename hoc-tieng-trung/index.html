@@ -74,6 +74,10 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:left}
 .peti{position:absolute;right:-22px;bottom:-16px;width:42%;z-index:3;filter:drop-shadow(0 4px 6px #0007);animation:petfloat 3s ease-in-out infinite;pointer-events:none}
 @keyframes petfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .frbadge{position:absolute;left:-14px;top:-14px;z-index:3}
+.stbox{container-type:inline-size;position:relative;isolation:isolate;overflow:hidden;padding:min(calc(var(--sw) * .2),14.8%) 0 min(calc(var(--sw) * .18),13.3%);-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.stbox>.stage{width:min(var(--sw),74cqw)}
+.stbox .aur{width:124%}
+.aur,.bst>.bau{-webkit-mask-image:radial-gradient(closest-side,#000 78%,transparent 100%);mask-image:radial-gradient(closest-side,#000 78%,transparent 100%)}
 .bst{position:relative;display:block;flex:none}
 .bst>img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;max-width:none}
 .bst>.bau{width:140%;opacity:.9;animation:auspin 30s linear infinite}
@@ -3101,11 +3105,12 @@ document.addEventListener('error', e => {
 function heroCard(w) {
   const fr = itemOf(S.equip.frame), au = itemOf(S.equip.aura), pet = itemOf(S.equip.pet), id = S.hero.char || 'kiem';
   const glow = au && !au.img ? '--gc:' + au.c + ';animation:glow 2.6s ease-in-out infinite;' : '';
-  return `<div class="stage" style="width:${w}px;${glow}">
+  // .stbox chừa sẵn chỗ cho hào quang/linh thú và cắt phần thừa, để hiệu ứng không đè lên tab phía trên hay chữ phía dưới.
+  return `<div class="stbox" style="--sw:${w}px"><div class="stage" style="${glow}">
     ${au && au.img ? `<img class="aur" src="${au.img}" alt="">` : ''}
     <div class="frm" style="background:${fr ? fr.css : 'var(--bd)'}"><img src="${charImg(id, 'card')}" alt="Nhân vật" style="width:100%;display:block;border-radius:13px"></div>
     ${fr && fr.img ? `<span class="frbadge">${bustImg(Math.round(w * .3), true)}</span>` : ''}
-    ${pet ? (pet.img ? `<img class="peti" src="${pet.img}" alt="${esc(pet.name)}">` : `<span class="petb">${pet.e}</span>`) : ''}</div>`;
+    ${pet ? (pet.img ? `<img class="peti" src="${pet.img}" alt="${esc(pet.name)}">` : `<span class="petb">${pet.e}</span>`) : ''}</div></div>`;
 }
 // Ảnh đại diện tròn: khung (PNG nền trong) phủ lên, hào quang xoay phía sau. Giữ nguyên kích thước ô px.
 function bustImg(px, noAura) {
