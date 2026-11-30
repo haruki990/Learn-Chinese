@@ -69,3 +69,15 @@ Thiếu asset hoặc tải lỗi: game tự dùng hiệu ứng canvas 14 hệ to
 ## Điểm neo
 
 `casterCenter/Head/Hand/Ground/Front/Back`, `targetCenter/Head/Ground/Front`, `battlefieldCenter/Top/Bottom` tính từ khung ảnh thật (bỏ vùng trong suốt) của `#ar-p img` và `#ar-b img` một lần mỗi chiêu. Ảnh nhân vật có tư thế lạ thì chỉnh `anchorOffset` trong `registerCharacter`.
+
+## Thiên Lôi Độ Kiếp 天雷渡劫 (hậu cảnh độ kiếp)
+
+| File | Vai trò |
+|---|---|
+| `tribulation-grades.js` | Cấu hình 5 phẩm (màu, cỡ mây, số nhánh, cỡ nổ/sóng/nứt, rung, điện dư): `TRIB_GRADES`, `TRIB_TEX` |
+| `tribulation.js` | `playTribulationEffect({ grade, target, strikeCount, success, onStrike, onComplete, host, speed, resultHTML, hold })`. Canvas + rAF riêng, dùng lại `VFX.AssetManager` (nạp lười nhóm `trib_bg` + `trib<phẩm>`), `VFX.ease`, `VFX.glowTex`. 6 pha theo spec: Tụ Linh 0–1000, Kiếp Vân 1000–2200, Giáng 2200 (lộ dần 80 ms, `onStrike` đúng 1 lần lúc chạm), Bùng Nổ 2500–3000, Tiêu Tán 3000–3800, mỗi đạo sau cách 1900 ms, rồi Phase 6 thắng/thua theo `success` |
+| `trib/altar.webp`, `trib/<1..5>/*.webp` | Nền tế đàn + 9 texture mỗi phẩm, tạo bằng `python tools/vfx/process_trib.py` từ `tools/vfx/src/trib/thienkiep1..5.png` |
+
+`process_trib.py`: atlas có alpha thật giữ nguyên; atlas bị bake nền caro thì tách nền (texture cộng sáng giữ màu gốc + alpha bao mượt, lấp lõi trắng; mây/khói/đất nứt dùng color-to-alpha), rồi tách 9 texture theo thành phần liên thông + ô gợi ý `SEEDS` (không cắt lưới cứng). `TRIB_DEBUG=<thư mục>` để xuất ảnh xem thử trên nền tối.
+
+Gameplay (rpg.js): `GCFG.tribGrades` (điều kiện phẩm), `GCFG.tribMul` (hệ số chỉ số mỗi tầng ở cảnh giới mới), `GCFG.tribStrikes`; phẩm lưu ở `S.tribG[ri]`, `gBaseStats` cộng theo `gTribMul`. Xem thử: `index.html?vfx=1` → 🧪 VFX Preview → mục Tribulation VFX Preview.

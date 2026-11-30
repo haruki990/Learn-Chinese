@@ -7,7 +7,7 @@
   'use strict';
   const V = window.VFX; if (!V) return;
   const $q = s => document.querySelector(s);
-  const ST = { char: 'kiem', boss: null, last: 'normal', speed: 1, t0: 0, kind: '' };
+  const ST = { char: 'kiem', boss: null, last: 'normal', speed: 1, t0: 0, kind: '', tg: 5, tn: 3, tok: true, ttex: false };
 
   const css = `
 .vfxp-fab{position:fixed;right:12px;bottom:76px;z-index:9990;border:1px solid #29c9f5;background:#0b1622;color:#bfefff;border-radius:22px;padding:8px 14px;font:600 14px system-ui;box-shadow:0 4px 14px #0008;cursor:pointer}
@@ -21,7 +21,12 @@
 .vfxp label{display:inline-flex;gap:4px;align-items:center;font-size:13px;margin-right:6px}
 .vfxp select{background:#0b1622;color:#e6f6ff;border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:4px}
 .vfxp .stat{font:12px ui-monospace,Menlo,monospace;color:#bfefff;white-space:pre-wrap;line-height:1.45;background:rgba(0,0,0,.35);padding:6px 8px;border-radius:8px}
-.vfxp small{color:#9ab}`;
+.vfxp small{color:#9ab}
+.vfxp-ts{position:relative;width:100%;aspect-ratio:16/9;max-height:72vh;margin:8px 0;border-radius:12px;overflow:hidden;background:#05060c}
+@media (max-aspect-ratio:3/4){.vfxp-ts{aspect-ratio:3/4}}
+.vfxp-tx{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin:6px 0}
+.vfxp-tx div{background:#05060c repeating-conic-gradient(#0d1220 0 25%,#05060c 0 50%) 0 0/16px 16px;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:4px;text-align:center;font:11px ui-monospace,Menlo,monospace;color:#bfefff}
+.vfxp-tx img{width:100%;height:90px;object-fit:contain;display:block}`;
   function addCss() { if ($q('#vfxp-css')) return; const s = document.createElement('style'); s.id = 'vfxp-css'; s.textContent = css; document.head.appendChild(s); }
 
   function bossList() { return typeof GBOSS !== 'undefined' ? Object.keys(GBOSS).map(k => GBOSS[k]).filter(b => b && b.id) : []; }
@@ -42,6 +47,30 @@
     return $q('#ar');
   }
 
+  // ---------- Tribulation VFX Preview (Thiên Lôi Độ Kiếp) ----------
+  function tribHTML() {
+    if (!window.playTribulationEffect || !window.TRIB_GRADES) return '';
+    const GR = window.TRIB_GRADES, g = GR[ST.tg];
+    return `<h4 style="margin-top:10px">⚡ Tribulation VFX Preview · Thiên Lôi Độ Kiếp</h4>
+  <div class="r"><small>Phẩm giai</small>${[1, 2, 3, 4, 5].map(k => `<button data-tg="${k}" class="${k === ST.tg ? 'on' : ''}" style="${k === ST.tg ? '' : 'color:' + GR[k].color}">${GR[k].name} · ${GR[k].lei}</button>`).join('')}</div>
+  <div class="r"><small>Số lượt thiên lôi</small>${[1, 2, 3, 4, 5].map(k => `<button data-tn="${k}" class="${k === ST.tn ? 'on' : ''}">${k}</button>`).join('')}
+    <small style="margin-left:8px">Kết quả</small><button data-tok="1" class="${ST.tok ? 'on' : ''}">Thành công</button><button data-tok="0" class="${ST.tok ? '' : 'on'}">Thất bại</button></div>
+  <div class="r"><button class="big u" data-a="trib">▶ Xem độ kiếp · ${g.lei}</button><button data-a="tribtex">${ST.ttex ? 'Ẩn' : '🖼 Xem'} 9 texture</button><button data-a="tribstop">■ Dừng</button><small id="vfxp-tt"></small></div>
+  ${ST.ttex ? `<div class="vfxp-tx">${window.TRIB_TEX.map(n => `<div><img src="vfx/trib/${ST.tg}/${n}.webp" alt="">${n}</div>`).join('')}</div>` : ''}
+  <div class="vfxp-ts" id="vfxp-ts"></div>`;
+  }
+  let tribH = null;
+  function playTrib() {
+    ST.last = 'trib'; if (tribH) tribH.stop();
+    const host = $q('#vfxp-ts'); if (!host) return;
+    host.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const lbl = $q('#vfxp-tt'); const t0 = performance.now();
+    tribH = playTribulationEffect({ grade: ST.tg, strikeCount: ST.tn, success: ST.tok, speed: ST.speed, host, target: { charId: ST.char }, skippable: false, hold: 600,
+      resultHTML: ST.tok ? '⚡ <b>Độ kiếp thành công!</b> (xem thử)' : '💦 <b>Thiên Kiếp chưa qua.</b> (xem thử)',
+      onStrike: (i, n) => { if (lbl) lbl.textContent = `onStrike ${i + 1}/${n} @ ${Math.round(performance.now() - t0)} ms`; return i === n - 1 ? (ST.tok ? 'Vượt kiếp!' : 'Không chống đỡ nổi…') : `Chịu đựng đạo lôi thứ ${i + 1}`; },
+      onComplete: r => { tribH = null; if (lbl) lbl.textContent += ` · onComplete${r.skipped ? ' (dừng)' : ''}`; } });
+  }
+
   function panelHTML() {
     const chars = Object.keys(V.chars).filter(c => !V.chars[c].monster), bosses = bossList(), b = curBoss();
     const q = V.q, f = V.flags;
@@ -54,6 +83,7 @@
   <div class="r"><small>Tốc độ</small>${[.25, .5, 1, 2].map(s => `<button data-sp="${s}" class="${s === ST.speed ? 'on' : ''}">${s}x</button>`).join('')}</div>
   <div class="r"><small>Chất lượng</small>${['low', 'medium', 'high'].map(k => `<button data-q="${k}" class="${k === q ? 'on' : ''}">${{ low: 'Low', medium: 'Medium', high: 'High' }[k]}</button>`).join('')}</div>
   <div class="r">${['particles', 'trails', 'glow', 'formation', 'impact'].map(k => `<label><input type="checkbox" data-f="${k}" ${f[k] ? 'checked' : ''}>${k}</label>`).join('')}</div>
+  ${tribHTML()}
   <div class="stat" id="vfxp-st">…</div>
   <small>Chỉ để xem thử: không tạo trận, không đổi tiến độ học hay dữ liệu lưu.</small></div>`;
   }
@@ -95,8 +125,14 @@
     root.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       if (['normal', 'ultimate', 'mob', 'mobBoss'].includes(b.dataset.a)) play(b.dataset.a);
-      else if (b.dataset.a === 'replay') play(ST.last);
-      else if (b.dataset.a === 'clear') V.stopAll();
+      else if (b.dataset.a === 'trib') playTrib();
+      else if (b.dataset.a === 'tribstop') { if (tribH) tribH.stop(); }
+      else if (b.dataset.a === 'tribtex') { ST.ttex = !ST.ttex; render(); }
+      else if (b.dataset.tg) { ST.tg = +b.dataset.tg; if (window.TRIB_PRELOAD) TRIB_PRELOAD(ST.tg); render(); }
+      else if (b.dataset.tn) { ST.tn = +b.dataset.tn; render(); }
+      else if (b.dataset.tok) { ST.tok = b.dataset.tok === '1'; render(); }
+      else if (b.dataset.a === 'replay') { if (ST.last === 'trib') playTrib(); else play(ST.last); }
+      else if (b.dataset.a === 'clear') { V.stopAll(); if (tribH) tribH.stop(); }
       else if (b.dataset.sp) { ST.speed = +b.dataset.sp; V.speed = ST.speed; render(); }
       else if (b.dataset.q) { V.setQuality(b.dataset.q); render(); }
     };
@@ -107,7 +143,7 @@
       else if (t.id === 'vfxp-ch') { ST.char = t.value; open(); }
     };
   }
-  function render() { const p = $q('#vfxp-panel'); if (!p) return; p.innerHTML = panelHTML(); bind(p); stats(); }
+  function render() { const p = $q('#vfxp-panel'); if (!p) return; if (tribH) tribH.stop(); p.innerHTML = panelHTML(); bind(p); stats(); }
   function open() {
     addCss(); V.stopAll();
     if (!ST.picked) { ST.picked = 1; try { const c = typeof S !== 'undefined' && S && S.hero && S.hero.char; if (c && V.chars[c]) ST.char = c; } catch (e) {} }
