@@ -24,6 +24,18 @@ const GCFG = {
   tribCdMin: 10,      // phút chờ giữa 2 lần thi độ kiếp
   testQ: 20,          // số câu bài test độ kiếp
   testPass: 0.8,      // tỉ lệ đúng tối thiểu để qua độ kiếp
+  // Phẩm lôi kiếp khi độ kiếp thành công (xét từ cao xuống, lấy phẩm đầu tiên đạt):
+  // acc = tỉ lệ đúng tối thiểu, avg = giây trung bình mỗi câu tối đa, max = giây tối đa của MỌI câu
+  tribGrades: [
+    { g: 5, acc: 1, max: 2 },      // Thiên phẩm · Xích Kim Lôi: đúng hết, câu nào cũng ≤ 2 giây
+    { g: 4, acc: .95, avg: 3 },    // Địa phẩm · Kim Lôi: sai tối đa 1/20, trung bình ≤ 3 giây
+    { g: 3, acc: .9, avg: 4.5 },   // Huyền phẩm · Tử Lôi: ≥ 90%, trung bình ≤ 4,5 giây
+    { g: 2, acc: .85, avg: 7 },    // Linh phẩm · Lam Lôi: ≥ 85%, trung bình ≤ 7 giây
+    { g: 1, acc: 0 }               // Phàm phẩm · Bạch Lôi: chỉ cần qua
+  ],
+  tribMul: [1, 1.15, 1.3, 1.5, 1.8], // chỉ số cộng thêm MỖI TẦNG trong cảnh giới mới, nhân theo phẩm (Phàm = như cũ)
+  tribStrikes: [2, 3, 3, 4, 5],      // số đạo thiên lôi trong cảnh độ kiếp theo phẩm
+  tribFailStrikes: 2,                // số đạo khi độ kiếp thất bại
   overMax: 2,         // đánh quái vượt tối đa bao nhiêu cảnh giới (Luyện Khí đánh được Trúc Cơ, Kim Đan)
   overTaken: 2,       // sát thương nhận vào khi đánh vượt cấp (×2)
   overReward: .5      // mỗi cảnh giới vượt: +50% linh thạch/Yêu Đan; đồ rơi theo phẩm của cảnh giới quái
@@ -198,10 +210,22 @@ function rpgOnAnswer(right) {
 const gComboTxt = () => `⚡ ${S.combo || 0} · rơi đồ ở ${(Math.floor((S.combo || 0) / GCFG.comboDrop) + 1) * GCFG.comboDrop}`;
 
 // ---------- chỉ số ----------
+// Hệ số chỉ số mỗi tầng của cảnh giới ri: theo phẩm lôi kiếp lúc độ kiếp VÀO cảnh giới đó (độ kiếp ở ri - 1).
+// Cảnh giới đầu và các lần độ kiếp cũ (trước khi có phẩm) = Phàm phẩm ×1.
+const gTribMul = ri => ri <= 0 ? 1 : (GCFG.tribMul[((S.tribG || {})[ri - 1] || 1) - 1] || 1);
 function gBaseStats() {
   const f = Math.min(realmInfo(S.xp).flat, FLAT.length - 1);
-  return { hp: 100 + 30 * f, atk: 10 + 4 * f, def: 5 + 2 * f, crit: Math.round((5 + .05 * f) * 10) / 10, spd: 10 + f, hit: Math.round((100 + .3 * f) * 10) / 10, luck: 0, expb: 0 };
+  let g = 0; for (let k = 1; k <= f; k++) g += gTribMul(FLAT[k].ri); // số "tầng hiệu dụng": mỗi tầng cộng chỉ số × phẩm lôi kiếp
+  return { hp: Math.round(100 + 30 * g), atk: Math.round(10 + 4 * g), def: Math.round(5 + 2 * g), crit: Math.round((5 + .05 * g) * 10) / 10, spd: Math.round(10 + g), hit: Math.round((100 + .3 * g) * 10) / 10, luck: 0, expb: 0 };
 }
+// Phẩm lôi kiếp từ kết quả bài test (ok/total câu đúng, times = giây mỗi câu)
+function gTribGrade(ok, total, times) {
+  const acc = total ? ok / total : 0, avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 99, mx = times.length ? Math.max(...times) : 99;
+  for (const r of GCFG.tribGrades) if (acc >= r.acc - 1e-9 && (r.avg == null || avg <= r.avg) && (r.max == null || mx <= r.max)) return r.g;
+  return 1;
+}
+const GTRIB_N = ['Phàm phẩm · Bạch Lôi', 'Linh phẩm · Lam Lôi', 'Huyền phẩm · Tử Lôi', 'Địa phẩm · Kim Lôi', 'Thiên phẩm · Xích Kim Lôi'];
+const GTRIB_C = ['#c9d3ee', '#4aa8ff', '#b061ff', '#e0b84f', '#ff4a2a'];
 function gStats() {
   const t = gBaseStats(), fx = {};
   GSLOTS.forEach(sl => {
@@ -228,7 +252,7 @@ function rpgInit() {
   S.hist = S.hist || []; S.beast = S.beast || []; S.nextBattle = S.nextBattle || 0; S.bt = S.bt || {}; S.cdPills = S.cdPills || 0;
   S.shop = S.shop || { d: '', sold: [] };
   if (S.btv !== 2) { // bản mới: mọi cảnh giới đều phải qua bài test HSK, nên dồn tu vi về đỉnh cảnh giới đầu chưa độ kiếp
-    S.btv = 2; S.bt = {};
+    S.btv = 2; S.bt = {}; S.tribG = {};
     for (let i = 0; i < REALMS.length; i++) if (S.xp >= REND[i]) { S.xp = REND[i] - 1; break; }
   }
   if (!S.rpgStarter) { // bộ đồ khởi đầu
@@ -952,7 +976,7 @@ function gTribPanel(ri, capped) {
   else if (!capped) st = `Còn ${left} tu vi nữa tới đỉnh ${r.n}. Bài học đã qua: ${sc.done}/${sc.n}.`;
   else if (!sc.ready) st = `Đã đạt đỉnh ${r.n}! Cần qua nốt ${sc.n - sc.done} bài HSK${sc.L} để đủ điều kiện độ kiếp (đã xong ${sc.done}/${sc.n}).`;
   else st = `Đã đạt đỉnh ${r.n} và hoàn thành bài học. Có thể độ kiếp!`;
-  return `<div class="idiom" style="${capped && sc.ready ? 'border:2px solid var(--gold)' : ''}">⚡ <b>Độ kiếp ${r.h} ${r.n} → ${REALMS[ri.ri + 1] ? REALMS[ri.ri + 1].n : 'Phi Thăng'}</b><br>Bài test HSK${r.hsk} (${scope}), ${GCFG.testQ} câu từ vựng + ngữ pháp, đúng ≥ ${Math.round(GCFG.testPass * 100)}%.<br><span class="mut">${st}</span>${capped && sc.ready ? '<div class="row"><button class="pri" id="gtrib">⚡ Độ kiếp</button></div>' : ''}</div>`;
+  return `<div class="idiom" style="${capped && sc.ready ? 'border:2px solid var(--gold)' : ''}">⚡ <b>Độ kiếp ${r.h} ${r.n} → ${REALMS[ri.ri + 1] ? REALMS[ri.ri + 1].n : 'Phi Thăng'}</b><br>Bài test HSK${r.hsk} (${scope}), ${GCFG.testQ} câu từ vựng + ngữ pháp, đúng ≥ ${Math.round(GCFG.testPass * 100)}%.<br><span class="mut" style="font-size:12px">Càng nhanh càng chính xác, phẩm lôi kiếp càng cao, mỗi tầng ở cảnh giới mới cộng chỉ số nhiều hơn: ${GCFG.tribGrades.slice().reverse().map(x => `<b style="color:${GTRIB_C[x.g - 1]}">${GTRIB_N[x.g - 1].split(' · ')[1]}</b> ×${GCFG.tribMul[x.g - 1]}`).join(' · ')}. Thiên phẩm: đúng 100% và mọi câu ≤ ${GCFG.tribGrades[0].max}s.</span><br><span class="mut">${st}</span>${capped && sc.ready ? '<div class="row"><button class="pri" id="gtrib">⚡ Độ kiếp</button></div>' : ''}</div>`;
 }
 function vHero() {
   gSub = gSub || 'char';
@@ -973,20 +997,25 @@ function gScope(ri) {
   const done = lessons.filter((_, k) => passed(L, k)).length;
   return { L, avail: true, n, done, ready: done === n, words: [].concat(...lessons), pool: lw(L) };
 }
-// Giao diện làm bài test tuần tự (không đồng hồ, không rơi đồ)
-function gTestUI(items, title, onDone) {
-  let i = 0, ok = 0;
+// Giao diện làm bài test tuần tự (không giới hạn giờ, không rơi đồ). opts.timed: đo + hiện thời gian mỗi câu
+// (từ lúc hiện câu đến lúc chọn đáp án), trả về onDone(ok, total, times giây)
+function gTestUI(items, title, onDone, opts) {
+  opts = opts || {};
+  let i = 0, ok = 0, tick = 0; const times = [];
   const next = () => {
-    if (i >= items.length) return onDone(ok, items.length);
+    clearInterval(tick);
+    if (i >= items.length) return onDone(ok, items.length, times);
     const q = items[i];
-    view.innerHTML = `<div class="mut" style="text-align:right">${esc(title)} · ${i + 1}/${items.length}</div><div class="bar"><i style="width:${i / items.length * 100}%"></i></div>
+    view.innerHTML = `<div class="mut" style="text-align:right">${opts.timed ? '<span id="gt-tm" style="float:left;font-variant-numeric:tabular-nums">⏱ 0.0s</span>' : ''}${esc(title)} · ${i + 1}/${items.length}</div><div class="bar"><i style="width:${i / items.length * 100}%"></i></div>
       <div class="card">${q.stem}<div id="gt-o">${q.opts.map((o, k) => `<button class="opt" data-i="${k}"><span class="kn">${k + 1}</span>${o.label}</button>`).join('')}</div><div id="gt-f" style="margin-top:10px;min-height:24px"></div></div>
       <div class="row"><button class="pri hide" id="gt-n">${i + 1 < items.length ? 'Câu tiếp →' : 'Xem kết quả'}</button></div>`;
     const sp = $('#gq-spk'); if (sp) sp.onclick = () => speak(q.word);
     if (q.speakOnShow && q.word) speak(q.word);
-    let done = false;
+    let done = false; const t0 = performance.now();
+    if (opts.timed) tick = setInterval(() => { const el = document.getElementById('gt-tm'); if (!el || done) return clearInterval(tick); const s = (performance.now() - t0) / 1000; el.textContent = '⏱ ' + s.toFixed(1) + 's'; el.style.color = s <= 2 ? 'var(--gold,#e0b84f)' : ''; }, 100);
     $('#gt-o').onclick = e => {
-      const b = e.target.closest('.opt'); if (!b || done) return; done = true;
+      const b = e.target.closest('.opt'); if (!b || done) return; done = true; clearInterval(tick);
+      times.push(Math.round((performance.now() - t0) / 100) / 10);
       const k = +b.dataset.i, right = q.opts[k].ok, btns = [...document.querySelectorAll('#gt-o .opt')];
       btns[k].classList.add(right ? 'ok' : 'no'); btns[q.opts.findIndex(o => o.ok)].classList.add('ok');
       if (right) ok++;
@@ -1007,17 +1036,40 @@ function gTribulation() {
   const N = GCFG.testQ, gl = GRAM.filter(g => g.l === sc.L), gn = Math.min(gl.length, Math.round(N * .3));
   const items = shuffle(Array.from({ length: N - gn }, (_, i) => gVocabQ(shuffle(sc.words)[i % sc.words.length], sc.pool, false))
     .concat(shuffle(gl).slice(0, gn).map(g => gGramQ(g, false))));
-  gTestUI(shuffle(items), 'Độ kiếp · test HSK' + sc.L, (ok, t) => {
-    const pass = ok / t >= GCFG.testPass; let it = null, gift = 0;
-    if (pass) { S.bt[ri] = true; S.xp = REND[ri]; gift = lsGain(60 * (ri + 1)); S.ls += gift; it = gDrop('trib'); S.tribNext = 0; save(); header(); }
+  if (window.TRIB_PRELOAD) TRIB_PRELOAD(); // nền tế đàn tải sẵn trong lúc làm bài
+  gTestUI(shuffle(items), 'Độ kiếp · test HSK' + sc.L, (ok, t, times) => {
+    const pass = ok / t >= GCFG.testPass, grade = pass ? gTribGrade(ok, t, times) : 1; let it = null, gift = 0;
+    if (pass) { S.bt[ri] = true; S.tribG = S.tribG || {}; S.tribG[ri] = grade; S.xp = REND[ri]; gift = lsGain(60 * (ri + 1)); S.ls += gift; it = gDrop('trib'); S.tribNext = 0; save(); header(); }
     else { S.tribNext = Date.now() + GCFG.tribCdMin * 60000; save(); }
-    const nxt = REALMS[ri + 1];
-    view.innerHTML = `<div class="card"><div class="han" style="font-size:56px">${pass ? '⚡' : '💦'}</div><div class="mean"><b>${ok}/${t}</b> câu đúng (cần ≥ ${Math.round(GCFG.testPass * 100)}%)</div>
+    const nxt = REALMS[ri + 1], avg = times.length ? times.reduce((x, y) => x + y, 0) / times.length : 0, mx = times.length ? Math.max(...times) : 0;
+    const mul = GCFG.tribMul[grade - 1], gc = GTRIB_C[grade - 1];
+    const gradeHTML = pass ? `<div style="margin:8px auto;padding:8px 12px;border:2px solid ${gc};border-radius:12px;max-width:440px;box-shadow:0 0 14px ${gc}55">
+        <b style="color:${gc};font-size:18px">⚡ ${GTRIB_N[grade - 1]}</b><br><span class="mut">Trung bình ${avg.toFixed(1)}s/câu · chậm nhất ${mx.toFixed(1)}s</span><br>
+        Mỗi tầng ở ${nxt ? nxt.n : 'Phi Thăng'}: HP +${Math.round(30 * mul)} · Công +${(4 * mul).toFixed(1).replace('.0', '')} · Thủ +${(2 * mul).toFixed(1).replace('.0', '')} · Tốc +${mul.toFixed(2).replace(/\.?0+$/, '')} <b>(×${mul})</b>
+        ${grade < 5 ? `<br><span class="mut" style="font-size:12px">${gTribNextTip(grade)}</span>` : ''}</div>` : '';
+    const showResult = () => {
+      view.innerHTML = `<div class="card"><div class="han" style="font-size:56px">${pass ? '⚡' : '💦'}</div><div class="mean"><b>${ok}/${t}</b> câu đúng (cần ≥ ${Math.round(GCFG.testPass * 100)}%)</div>${gradeHTML}
       <p>${pass ? `Độ kiếp thành công! Bạn đã bước vào <b>${nxt ? nxt.h + ' ' + nxt.n : 'Phi Thăng'}</b>. +${gift} 💎${nxt && nxt.hsk > r.hsk ? `<br>🔓 <b>Đã mở khóa bài học HSK${nxt.hsk}!</b>` : ''}` : `Thiên Kiếp chưa qua. Hãy ôn lại từ vựng HSK${sc.L} ở mục Ôn tập, rồi thử lại sau ${GCFG.tribCdMin} phút.`}</p>${it ? gDropHTML(it) : ''}</div>
       <div class="row"><button class="pri" id="tb">${pass ? 'Tiếp tục' : 'Về nhân vật'}</button></div>`;
-    $('#tb').onclick = () => { gSub = 'char'; go('hero'); };
-  });
-}// Hành trang
+      $('#tb').onclick = () => { gSub = 'char'; go('hero'); };
+    };
+    // Hậu cảnh: nhân vật đứng trên tế đàn chịu thiên lôi (chỉ hiển thị, kết quả đã tính ở trên)
+    if (typeof playTribulationEffect !== 'function') return showResult();
+    view.innerHTML = '';
+    const N = pass ? GCFG.tribStrikes[grade - 1] : GCFG.tribFailStrikes;
+    playTribulationEffect({ grade, strikeCount: N, success: pass, target: { charId: (S.hero && S.hero.char) || 'kiem' },
+      title: pass ? '⚡ Thiên Lôi Độ Kiếp' : '⚡ Thiên Kiếp giáng xuống',
+      onStrike: (i, n) => i < n - 1 ? `Chịu đựng đạo lôi thứ ${i + 1}` : (pass ? 'Vượt kiếp!' : 'Không chống đỡ nổi…'),
+      resultHTML: pass ? `<b style="color:${gc}">${GTRIB_N[grade - 1]}</b> · Đột phá <b>${nxt ? nxt.h + ' ' + nxt.n : 'Phi Thăng'}</b>!` : '💦 Linh khí suy yếu, độ kiếp thất bại.',
+      hold: 1200, onComplete: showResult });
+  }, { timed: true });
+}
+// gợi ý điều kiện phẩm kế tiếp
+function gTribNextTip(g) {
+  const r = GCFG.tribGrades.find(x => x.g === g + 1); if (!r) return '';
+  return `Phẩm kế tiếp ${GTRIB_N[g]}: đúng ≥ ${Math.round(r.acc * 100)}%${r.max != null ? `, mọi câu ≤ ${r.max}s` : ''}${r.avg != null ? `, trung bình ≤ ${r.avg}s/câu` : ''}.`;
+}
+// Hành trang
 let gFilter = 'all';
 function gItemRow(it, shop) {
   const t = GT[it.tier - 1], eqd = S.eq[it.slot] === it.uid, cur = S.bag.find(i => i.uid === S.eq[it.slot]);
@@ -1100,7 +1152,7 @@ function gResetChar(name, keepLearning, saveFirst) {
   S.hero = { name: (name || '').trim().slice(0, 16) || 'Đạo hữu', char: 'kiem' };
   S.xp = 0; S.ls = 0; S.inv = {}; S.equip = {}; S.freezes = 0; S.frozen = {};
   S.bag = []; S.eq = {}; S.cores = 0; S.combo = 0; S.week = null; S.hist = []; S.beast = [];
-  S.nextBattle = 0; S.bt = {}; S.btv = 2; S.tribNext = 0; S.cdPills = 0; S.rpgStarter = false;
+  S.nextBattle = 0; S.bt = {}; S.tribG = {}; S.btv = 2; S.tribNext = 0; S.cdPills = 0; S.rpgStarter = false;
   S.shop = { d: '', sold: [] }; S.dropsDay = null; S.dropsToday = 0; S.pracDay = null; S.pracN = 0;
   if (!keepLearning) { S.lessons = {}; S.perfect = {}; S.cards = {}; S.log = {}; S.opened = []; S.bestStreak = 0; }
   rpgInit(); save();

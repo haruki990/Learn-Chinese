@@ -137,9 +137,9 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <script src="avatars-data.js"></script>
 <script src="game-data.js"></script>
 <script src="rpg-data.js?v=20261129f"></script>
-<script src="rpg.js?v=20261130m4"></script>
+<script src="rpg.js?v=20261130tl"></script>
 <script src="ult-fx.js?v=20261129i"></script>
-<script>window.VFX_VER = "20261129pv";</script>
+<script>window.VFX_VER = "20261130tl";</script>
 <script src="vfx/vfx-engine.js?v=20261129pv"></script>
 <script src="vfx/vfx-effects.js?v=20261129pv"></script>
 <script src="vfx/skills-sword.js?v=20261129pv"></script>
@@ -167,6 +167,8 @@ img[src*="chars/"]{background:radial-gradient(circle at 50% 42%,#5a5288 0%,#2a26
 <script src="vfx/monster-claw.js?v=20261129pv"></script>
 <script src="vfx/vfx-hook.js?v=20261129pv"></script>
 <script src="vfx/vfx-showcase.js?v=20261129sk"></script>
+<script src="vfx/tribulation-grades.js?v=20261130tl"></script>
+<script src="vfx/tribulation.js?v=20261130tl"></script>
 <script>
 // Báo lỗi dễ hiểu nếu các file đi kèm không tải được (ví dụ xem trước dạng data: trong khung trình duyệt của Claude)
 window.addEventListener("DOMContentLoaded", function () {
@@ -3041,7 +3043,7 @@ function vWords() {
   $('#bk-ex').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({}, S, { __slots: slotsLoad() }))], { type: 'application/json' })); a.download = 'tien-do-hoc-tieng-trung.json'; a.click(); };
   $('#bk-im').onclick = () => $('#bk-file').click();
   $('#bk-file').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(txt => { try { const d = JSON.parse(txt); if (!d || !d.words) throw 0; if (!confirm('Nhập sao lưu sẽ GHI ĐÈ toàn bộ tiến độ hiện tại. Tiếp tục?')) return; if (d.__slots) { window.__noSave = true; localStorage.setItem(SLOTKEY, JSON.stringify(d.__slots)); delete d.__slots; } window.__noSave = true; localStorage.setItem(KEY, JSON.stringify(d)); location.reload(); } catch (err) { toast('File sao lưu không hợp lệ.'); } }); };
-  $('#rs').onclick = () => { if (confirm('Xóa toàn bộ tiến độ học, XP, chuỗi và phần thưởng? Không thể hoàn tác.')) { S.cards = {}; S.log = {}; S.lessons = {}; S.xp = 0; S.bestStreak = 0; S.opened = []; S.ls = 0; S.inv = {}; S.equip = {}; S.perfect = {}; S.freezes = 0; S.frozen = {}; S.bag = []; S.eq = {}; S.cores = 0; S.combo = 0; S.week = null; S.hist = []; S.beast = []; S.nextBattle = 0; S.bt = {}; S.rpgStarter = false; S.shop = { d: '', sold: [] }; rpgInit(); save(); go('home'); } };
+  $('#rs').onclick = () => { if (confirm('Xóa toàn bộ tiến độ học, XP, chuỗi và phần thưởng? Không thể hoàn tác.')) { S.cards = {}; S.log = {}; S.lessons = {}; S.xp = 0; S.bestStreak = 0; S.opened = []; S.ls = 0; S.inv = {}; S.equip = {}; S.perfect = {}; S.freezes = 0; S.frozen = {}; S.bag = []; S.eq = {}; S.cores = 0; S.combo = 0; S.week = null; S.hist = []; S.beast = []; S.nextBattle = 0; S.bt = {}; S.tribG = {}; S.rpgStarter = false; S.shop = { d: '', sold: [] }; rpgInit(); save(); go('home'); } };
   view.onclick = e => {
     const b = e.target.closest('[data-del]'); if (!b) return;
     if (!confirm('Xóa từ này?')) return;
