@@ -64,9 +64,9 @@ Các trường chính của `S`:
 - Cờ: `window.__noSave` chặn `save()` khi đang chuyển nhân vật/nhập sao lưu (tránh `pagehide` ghi đè).
 
 ## 6. Từ vựng và bài học
-- `SEED` trong `index.html`: **977 từ** `汉字|pinyin|nghĩa tiếng Việt`, chia cấp bằng dòng `#N` (`#2`, `#3`, và các khối `#1/#2/#3` thêm sau). HSK1 408, HSK2 312, HSK3 257, HSK4 485, HSK5 826 (tổng 2.288; HSK4–5 thêm ngày 2026-11-20, gồm cả từ đời sống, mạng xã hội, tiếng lóng, phim cổ trang/cung đấu và tu tiên, không bám giáo trình). Có cả từ đời sống và từ tu tiên (sư phụ, linh khí, độ kiếp...).
+- `SEED` trong `index.html`: **977 từ** `汉字|pinyin|nghĩa tiếng Việt`, chia cấp bằng dòng `#N` (`#2`, `#3`, và các khối `#1/#2/#3` thêm sau). HSK1 471, HSK2 369, HSK3 297, HSK4 485, HSK5 826 (tổng 2.448; HSK4–5 thêm ngày 2026-11-20; 2026-12-05 thêm 160 câu giao tiếp ngắn 2–7 chữ, id s2288–s2447, ở 3 khối `#1/#2/#3` cuối SEED, cấp theo từ khó nhất trong câu, tối đa HSK3; gồm cả từ đời sống, mạng xã hội, tiếng lóng, phim cổ trang/cung đấu và tu tiên, không bám giáo trình). Có cả từ đời sống và từ tu tiên (sư phụ, linh khí, độ kiếp...).
 - **Id từ = `s0, s1, ...` theo thứ tự dòng từ (bỏ dòng `#`). KHÔNG chèn từ vào giữa, chỉ THÊM CUỐI** (bằng khối `#N` mới), nếu không sẽ làm lệch tiến độ, âm thanh và thẻ ôn tập đã lưu.
-- Bài học = 10 từ liền nhau của cùng cấp (`lessonsOf`): HSK1 41 bài, HSK2 32, HSK3 26, HSK4 49, HSK5 83. Qua bài cần đúng ≥ 80%.
+- Bài học = 10 từ liền nhau của cùng cấp (`lessonsOf`): HSK1 48 bài, HSK2 37, HSK3 30, HSK4 49, HSK5 83. Qua bài cần đúng ≥ 80%.
 - Sau khi thêm từ: chạy `python tools/gen_audio.py` (bỏ qua mp3 đã có) rồi chạy `python tools/build_audio_data.py` để dựng lại `audio-data.js` (gom `audio/*.mp3` thành `window.AUDIO={id:"data:audio/mpeg;base64,..."}`; xem lịch sử, lệnh dạng `python -c "import base64,glob,os,json; ..."`). `gen_audio.py` gửi chữ Hán tới dịch vụ đọc của Microsoft (người dùng đã đồng ý cho việc này).
 - Giọng đọc: `edge-tts`, `zh-CN-XiaoxiaoNeural`, tốc độ -10%. Từ người dùng tự thêm không có mp3, dùng giọng trình duyệt (máy chỉ có giọng Anh nên có thể im lặng).
 - Ôn tập: SM-2 rút gọn (4 mức Lại/Khó/Tốt/Dễ). Thẻ chỉ được tạo khi qua bài.
