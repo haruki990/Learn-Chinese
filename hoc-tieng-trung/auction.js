@@ -14,7 +14,8 @@
 //  Mọi tên toàn cục ở đây dùng tiền tố auc/AUC.
 // ============================================================
 const AUC_CFG = {
-  dow: 3, hour: 15, tz: 7, // Thứ Tư (0 = Chủ nhật) lúc 15:00, múi giờ UTC+7
+  dow: 3, hour: 15, min: 0, tz: 7, // Thứ Tư (0 = Chủ nhật) lúc 15:00, múi giờ UTC+7. Admin đổi được (admin.js, config/game.auc)
+  once: 0,                 // phiên đặc biệt do admin đặt (mốc thời gian ms), 0 = không có
   lobbyMin: 30,            // phòng chờ mở trước giờ bắt đầu 30 phút
   lotSec: 60,              // thời gian mỗi món
   snipeSec: 15,            // ra giá khi còn dưới 15 giây thì đồng hồ quay về 15 giây
@@ -40,10 +41,17 @@ function aucSlot(now) {
   now = now == null ? aucNow() : now;
   const H = 3600e3, D = 864e5, t = new Date(now + AUC_CFG.tz * H), dow = t.getUTCDay();
   const mid = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - ((dow - AUC_CFG.dow + 7) % 7) * D;
-  let start = mid + AUC_CFG.hour * H - AUC_CFG.tz * H;
+  let start = mid + AUC_CFG.hour * H + (AUC_CFG.min || 0) * 60e3 - AUC_CFG.tz * H;
   if (now >= start + AUC_CFG.showH * H) start += 7 * D;
-  return { start, open: start - AUC_CFG.lobbyMin * 60e3, wk: new Date(start + AUC_CFG.tz * H).toISOString().slice(0, 10) };
+  // phiên đặc biệt (admin đặt): dùng nếu nó tới trước phiên tuần và phòng chờ phiên tuần chưa mở
+  const o = AUC_CFG.once;
+  if (o && o < start && now < Math.min(o + AUC_CFG.showH * H, start - AUC_CFG.lobbyMin * 60e3)) start = o;
+  return { start, open: start - AUC_CFG.lobbyMin * 60e3, wk: aucWk(start) };
 }
+// mã phiên = ngày (UTC+7), thêm -HHMM nếu không phải 15:00 (giữ tên cũ cho lịch mặc định)
+function aucWk(start) { const iso = new Date(start + AUC_CFG.tz * 3600e3).toISOString(), hm = iso.slice(11, 13) + iso.slice(14, 16); return iso.slice(0, 10) + (hm === '1500' ? '' : '-' + hm); }
+const AUC_DOW = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const aucSchedTxt = () => `${AUC_DOW[AUC_CFG.dow]} ${String(AUC_CFG.hour).padStart(2, '0')}:${String(AUC_CFG.min || 0).padStart(2, '0')}`;
 // trạng thái phiên: wait (chưa mở phòng) · lobby (phòng chờ) · live (đang đấu) · done (đã xong)
 function aucPhase(slot, d, now) {
   now = now == null ? aucNow() : now;
@@ -260,7 +268,7 @@ function aucDraw() {
   const d = AUC.doc, slot = AUC.slot, now = aucNow(), uid = CL.user && CL.user.uid; if (!slot || !AUC.got) return;
   const ph = aucPhase(slot, d, now), inR = !!(d && (d.roster || {})[uid]);
   AUC.ph = ph; AUC.last = d ? d.cur + ':' + (now < d.lotStart) : '';
-  const rules = `<p class="mut" style="font-size:13px;margin:6px 0">Mỗi <b>Thứ Tư 15:00</b> (giờ Việt Nam) mở phiên đấu giá chung cho cả server, phòng chờ mở trước ${AUC_CFG.lobbyMin} phút. Chỉ ai <b>vào phòng trước giờ bắt đầu</b> mới được tham gia, sau đó phòng khóa. Mỗi món ${AUC_CFG.lotSec} giây, có người ra giá khi còn dưới ${AUC_CFG.snipeSec} giây thì đồng hồ quay về ${AUC_CFG.snipeSec} giây. Ra giá thì linh thạch được giữ lại, bị trả cao hơn sẽ tự hoàn.</p>`;
+  const rules = `<p class="mut" style="font-size:13px;margin:6px 0">Mỗi <b>${aucSchedTxt()}</b> (giờ Việt Nam) mở phiên đấu giá chung cho cả server, phòng chờ mở trước ${AUC_CFG.lobbyMin} phút. Chỉ ai <b>vào phòng trước giờ bắt đầu</b> mới được tham gia, sau đó phòng khóa. Mỗi món ${AUC_CFG.lotSec} giây, có người ra giá khi còn dưới ${AUC_CFG.snipeSec} giây thì đồng hồ quay về ${AUC_CFG.snipeSec} giây. Ra giá thì linh thạch được giữ lại, bị trả cao hơn sẽ tự hoàn.</p>`;
   const head = `<div class="card" style="text-align:left"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;flex:1">🔨 Đấu giá</h3><span class="chip">💎 ${S.ls}</span></div>
     <div class="mut">Phiên ${aucFmtWhen(slot.start)} · <b id="auc-t">${aucTimerTxt(d, now)}</b></div>${rules}</div>`;
   const back = `<div class="row"><button id="auc-bk">← Về Tu tiên</button></div>`;
