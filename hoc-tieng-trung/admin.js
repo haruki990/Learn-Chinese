@@ -1,6 +1,6 @@
 // ============================================================
 //  QUẢN TRỊ (admin) + cấu hình chung của server
-//  - Ai là admin: tài khoản có tài liệu admins/{uid} (tạo tay trong Firebase console; UID xem ở bảng ☁️ khi đã đăng nhập).
+//  - Ai là admin: tên đăng nhập trong ADM_NAMES (và trong isAdmin() của luật Firestore v5).
 //  - Trang quản trị: tab 🧙 Tu tiên → nút "🛡️ Quản trị" (chỉ admin thấy), hoặc bảng ☁️ → "Trang quản trị".
 //    1. Tặng linh thạch cho 1 tài khoản hoặc cả server   → gifts/{id}
 //    2. Mã đăng ký trong ngày (tạo tài khoản mới cần mã) → config/reg (chỉ admin đọc), cloud.js kiểm tra qua reg/{uid}
@@ -11,6 +11,8 @@
 //  hiện thông báo mới, áp lịch đấu giá + boss tuần.
 //  Nạp SAU auction.js (dùng AUC_CFG, TU_SUBS, CL_HOOKS). Mọi tên toàn cục dùng tiền tố adm/ADM.
 // ============================================================
+// Tài khoản admin (tên đăng nhập). Phải khớp danh sách trong hàm isAdmin() của luật Firestore.
+const ADM_NAMES = ['admin', 'haruki990'];
 const ADM_CFGKEY = 'zh_srv_cfg', ADM_NSEEN = 'zh_notice_seen';
 const ADM_AUC0 = { dow: AUC_CFG.dow, hour: AUC_CFG.hour, min: AUC_CFG.min || 0 };
 const ADM = { cfg: {}, un: [], claimed: null, gifts: [], busy: false, again: false, notices: [], uid: '' };
@@ -55,13 +57,13 @@ function admBoot(u) {
     if (gSub === 'adm' && tab === 'hero') admDrawList('notice');
   }, () => { }));
   admGiftsBoot(u).catch(e => console.warn('gifts', e));
-  CL.db.collection('admins').doc(u.uid).get().then(sn => {
-    if (!sn.exists || ADM.uid !== u.uid) return;
+  (async () => {
+    if (!ADM_NAMES.includes(clName(u).toLowerCase())) return;
     CL.admin = true;
     if (!TU_SUBS.find(x => x[0] === 'adm')) TU_SUBS.push(['adm', '🛡️ Quản trị', () => admPage()]);
     const g = $('#gsub'); if (g && tab === 'hero' && !g.querySelector('[data-sub="adm"]')) g.insertAdjacentHTML('beforeend', `<button data-sub="adm" class="${gSub === 'adm' ? 'on' : ''}">🛡️ Quản trị</button>`);
     if (gSub === 'adm' && tab === 'hero') admPage();
-  }).catch(() => { });
+  })();
 }
 CL_HOOKS.push(admBoot);
 if (typeof CL !== 'undefined' && CL.user) admBoot(CL.user);
@@ -231,6 +233,6 @@ function admDrawList(kind) {
     el.onclick = ev => { const b = ev.target.closest('[data-del]'); if (b) { b.disabled = true; CL.db.collection('gifts').doc(b.dataset.del).delete().then(() => admDrawList('gifts')).catch(e => toast(admErr(e))); } };
   }).catch(e => { el.textContent = admErr(e); });
 }
-const admErr = e => /permission/i.test(e && e.message || '') ? 'Firestore từ chối: cần dán luật Firestore v5 và tạo admins/<UID của bạn> trong Firebase.' : (e && e.message) || 'Lỗi không rõ';
+const admErr = e => /permission/i.test(e && e.message || '') ? 'Firestore từ chối: cần dán luật Firestore v5 trong Firebase.' : (e && e.message) || 'Lỗi không rõ';
 // hộp xác nhận nhẹ (tránh confirm() chặn trình duyệt khi thử tự động: window.ADM_NOCONFIRM)
 const confirmBox = t => window.ADM_NOCONFIRM ? true : window.confirm(t);
