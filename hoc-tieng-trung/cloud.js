@@ -26,8 +26,33 @@ function cloudBoot() {
   try {
     firebase.initializeApp(CLOUD_CFG);
     CL.auth = firebase.auth(); CL.db = firebase.firestore(); CL.ok = true;
-    CL.auth.onAuthStateChanged(u => { CL.user = u; CL.ready = true; if (u) cloudPull(); else cloudPrompt(); cloudBar(); });
+    CL.auth.onAuthStateChanged(async u => {
+      CL.ready = true;
+      if (!u) { CL.user = null; cloudPrompt(); cloudBar(); return; }
+      if (!(await cloudReg(u))) { cloudBar(); return; } // chưa kích hoạt: đã đăng xuất, bảng đăng nhập hiện lỗi
+      CL.user = u; cloudPull(); cloudBar();
+      CL_HOOKS.forEach(f => { try { f(u); } catch (e) { console.error(e); } });
+    });
   } catch (e) { CL.err = 'Lỗi khởi tạo Firebase: ' + e.message; }
+}
+// Các module khác (admin.js…) đăng ký hàm chạy khi đã đăng nhập VÀ tài khoản đã kích hoạt
+const CL_HOOKS = [];
+// ---------- kích hoạt tài khoản bằng mã đăng ký trong ngày ----------
+// reg/{uid} = { acc, ts, code }. Luật Firestore chỉ cho tạo khi code trùng mã admin đặt trong config/reg (còn hạn),
+// hoặc tài khoản cũ đã có bản lưu saves/{uid}. Chưa có reg thì mọi dữ liệu online đều bị luật chặn.
+async function cloudReg(u) {
+  const ref = CL.db.collection('reg').doc(u.uid), code = CL.regCode || '', fresh = CL.regNew;
+  CL.regCode = ''; CL.regNew = false;
+  try { if ((await ref.get()).exists) return true; }
+  catch (e) { if (!/permission/i.test(e.message)) return true; } // mất mạng: cho chơi tiếp, luật vẫn chặn khi ghi
+  try { await ref.set({ acc: clName(u).toLowerCase(), ts: Date.now(), code }); return true; }
+  catch (e) {
+    if (!/permission/i.test(e.message)) return true;
+    CL.regErr = code ? 'Mã đăng ký sai hoặc đã hết hạn. Hãy hỏi admin mã của hôm nay.' : 'Tài khoản chưa được kích hoạt: nhập mã đăng ký của hôm nay (hỏi admin) rồi bấm Đăng nhập.';
+    if (fresh) { try { await u.delete(); } catch (x) { } } // tài khoản vừa tạo mà sai mã: xóa luôn để tên được dùng lại
+    try { await CL.auth.signOut(); } catch (x) { }
+    cloudPanel(); return false;
+  }
 }
 const cloudDoc = () => CL.db.collection('saves').doc(CL.user.uid);
 
@@ -91,10 +116,11 @@ function cloudPanel() {
   const u = CL.user;
   ov.innerHTML = `<div class="card" style="max-width:380px;width:100%;text-align:left;margin:0"><h3 style="margin:0 0 6px">☁️ Tài khoản lưu tiến độ</h3>
     ${!CL.ok ? `<p class="bad-t">${esc(CL.err || 'Chưa dùng được đăng nhập.')}</p>`
-      : u ? `<p>Đang đăng nhập: <b>${esc(clName(u))}</b></p><p class="mut">Tiến độ tự lưu lên mây vài giây sau mỗi thay đổi.${CL.last ? ' Lần lưu gần nhất: ' + new Date(CL.last).toLocaleTimeString() : ''}</p>${CL.err ? `<p class="bad-t">${esc(CL.err)}</p>` : ''}
-        <div class="row"><button class="pri" id="cl-now">Lưu ngay</button><button id="cl-out">Đăng xuất</button></div>`
+      : u ? `<p>Đang đăng nhập: <b>${esc(clName(u))}</b></p><p class="mut" style="font-size:11px;margin:-4px 0 6px;user-select:all">UID: ${esc(u.uid)}</p><p class="mut">Tiến độ tự lưu lên mây vài giây sau mỗi thay đổi.${CL.last ? ' Lần lưu gần nhất: ' + new Date(CL.last).toLocaleTimeString() : ''}</p>${CL.err ? `<p class="bad-t">${esc(CL.err)}</p>` : ''}
+        <div class="row"><button class="pri" id="cl-now">Lưu ngay</button><button id="cl-out">Đăng xuất</button>${CL.admin ? '<button id="cl-adm">🛡️ Trang quản trị</button>' : ''}</div>`
       : `<p class="mut" style="margin:0 0 8px">Đăng nhập để tiến độ (nhân vật, trang bị, tu vi, tháp…) được lưu theo tài khoản. Sang máy khác chỉ cần đăng nhập là có lại dữ liệu.</p>
         <input id="cl-em" maxlength="20" placeholder="Tên tài khoản (3–20 ký tự: chữ, số, _ . -)" autocomplete="username" autocapitalize="off" spellcheck="false"><input id="cl-pw" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="current-password">
+        <input id="cl-code" maxlength="20" placeholder="Mã đăng ký hôm nay (chỉ cần khi tạo tài khoản)" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <div class="row"><button class="pri" id="cl-in">Đăng nhập</button><button id="cl-up">Tạo tài khoản</button></div>
         <p class="mut" style="font-size:12px;margin:4px 0 0">Hãy nhớ kỹ mật khẩu: tài khoản không gắn email nên không lấy lại được mật khẩu.</p>`}
     <div id="cl-msg" class="bad-t" style="min-height:18px"></div>
@@ -105,16 +131,23 @@ function cloudPanel() {
   $$('cl-x').onclick = close; ov.onclick = e => { if (e.target === ov) close(); };
   const viErr = e => ({ 'auth/invalid-email': 'Tên tài khoản không hợp lệ.', 'auth/missing-password': 'Hãy nhập mật khẩu.', 'auth/weak-password': 'Mật khẩu cần ít nhất 6 ký tự.', 'auth/email-already-in-use': 'Tên này đã có người dùng. Nếu là tài khoản của bạn, hãy bấm Đăng nhập.', 'auth/invalid-credential': 'Sai tên tài khoản hoặc mật khẩu.', 'auth/invalid-login-credentials': 'Sai tên tài khoản hoặc mật khẩu.', 'auth/wrong-password': 'Sai mật khẩu.', 'auth/user-not-found': 'Chưa có tài khoản tên này, hãy bấm Tạo tài khoản.', 'auth/operation-not-allowed': 'Cách đăng nhập này chưa được bật trong Firebase (Authentication → Sign-in method).', 'auth/unauthorized-domain': 'Tên miền này chưa được thêm vào Authorized domains của Firebase.', 'auth/popup-closed-by-user': 'Đã đóng cửa sổ đăng nhập.', 'auth/too-many-requests': 'Thử quá nhiều lần, chờ một lát rồi thử lại.' }[e.code] || e.message);
   const run = p => p.then(() => { ov.remove(); }).catch(e => msg(viErr(e)));
+  if (CL.regErr && !u) msg(CL.regErr);
   if (!CL.ok) return;
   if (u) {
+    if ($$('cl-adm')) $$('cl-adm').onclick = () => { ov.remove(); gSub = 'adm'; go('hero'); };
     $$('cl-now').onclick = () => cloudPush().then(() => { msg(''); toast('☁️ Đã lưu lên mây'); ov.remove(); });
     $$('cl-out').onclick = async () => { await cloudPush(); await CL.auth.signOut(); localStorage.removeItem(CLOUD_UIDKEY); ov.remove(); toast('Đã đăng xuất. Tiến độ trên máy này vẫn giữ.'); };
     return;
   }
   const nm = () => $$('cl-em').value.trim(), pw = () => $$('cl-pw').value;
   const chk = () => { if (!/^[A-Za-z0-9_.-]{3,20}$/.test(nm())) { msg('Tên tài khoản cần 3–20 ký tự, chỉ gồm chữ không dấu, số, dấu _ . -'); return false; } if (pw().length < 6) { msg('Mật khẩu cần ít nhất 6 ký tự.'); return false; } return true; };
-  $$('cl-in').onclick = () => { if (chk()) run(CL.auth.signInWithEmailAndPassword(clMail(nm()), pw())); };
-  $$('cl-up').onclick = () => { if (chk()) run(CL.auth.createUserWithEmailAndPassword(clMail(nm()), pw())); };
+  const code = () => $$('cl-code').value.trim().toUpperCase();
+  $$('cl-in').onclick = () => { if (chk()) { CL.regErr = ''; CL.regCode = code(); CL.regNew = false; run(CL.auth.signInWithEmailAndPassword(clMail(nm()), pw())); } };
+  $$('cl-up').onclick = () => {
+    if (!chk()) return;
+    if (!code()) return msg('Cần mã đăng ký của hôm nay để tạo tài khoản (hỏi admin).');
+    CL.regErr = ''; CL.regCode = code(); CL.regNew = true; run(CL.auth.createUserWithEmailAndPassword(clMail(nm()), pw()));
+  };
   $$('cl-pw').onkeydown = e => { if (e.key === 'Enter') $$('cl-in').click(); };
 }
 
