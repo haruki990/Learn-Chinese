@@ -513,7 +513,7 @@ function biShopCounts() {
 }
 // khung vật phẩm bên phải trận boss (#gb-it / #cp-it). Luôn hiện đủ 6 loại để người chơi biết dùng ở đâu; chưa có thì mờ + chỉ tới Tiên Phủ.
 const BI_NEEDQ = { reveal: 1, half: 1, freeze: 1 }; // cần câu hỏi đang mở
-const biPre = mode => mode === 'coop' ? 'cp' : 'gb';
+const biPre = mode => mode === 'coop' ? 'cp' : mode === 'wb' ? 'wb' : 'gb'; // wb: boss thế giới (worldboss.js)
 function biMount(host, B, mode) {
   const p = biPre(mode), box = document.getElementById(p + '-it');
   if (!box || !B) return;
@@ -543,8 +543,8 @@ function biUse(k, B, mode, host) {
   let msg = '';
   if (k === 'reveal') { opts[okIdx].style.outline = '3px solid #e0b84f'; opts[okIdx].style.boxShadow = '0 0 12px #e0b84f'; msg = 'Đáp án đúng đã sáng lên'; }
   else if (k === 'half') { const wrong = opts.filter((o, i) => i !== okIdx && !o.disabled); if (!wrong.length) return; shuffle(wrong).slice(0, 2).forEach(o => { o.disabled = true; o.style.opacity = '.25'; }); msg = 'Đã xóa 2 đáp án sai'; }
-  else if (k === 'freeze') { if (mode === 'coop' || B.pauseAt) return; B.pauseAt = Date.now(); B.freezeQ = true; const tm = $('#gb-tm'); if (tm) tm.textContent = '⏸'; msg = 'Đồng hồ dừng tới khi bạn trả lời'; }
-  else if (k === 'heal') { if (B.php >= B.pmax) return toast('HP đang đầy.'); const h = Math.round(B.pmax * .4); B.php = Math.min(B.pmax, B.php + h); msg = `Hồi ${h} HP`; if (mode === 'solo') gBars(); else cpUpdate(CP.st); }
+  else if (k === 'freeze') { if (mode === 'coop' || B.pauseAt) return; B.pauseAt = Date.now(); B.freezeQ = true; const tm = $('#' + biPre(mode) + '-tm'); if (tm) tm.textContent = '⏸'; msg = 'Đồng hồ dừng tới khi bạn trả lời'; }
+  else if (k === 'heal') { if (B.php >= B.pmax) return toast('HP đang đầy.'); const h = Math.round(B.pmax * .4); B.php = Math.min(B.pmax, B.php + h); msg = `Hồi ${h} HP`; if (mode === 'solo') gBars(); else if (mode === 'wb') wbBars(); else cpUpdate(CP.st); }
   else if (k === 'guard') { if (B.iguard) return toast('Kim Chung Tráo đang có hiệu lực.'); B.iguard = true; msg = 'Lần sai kế tiếp không mất HP'; }
   else if (k === 'power') { if (B.ipow) return toast('Bạo Kích Đan đang có hiệu lực.'); B.ipow = true; msg = 'Đòn đúng kế tiếp ×2 sát thương'; }
   inv[def.id]--; B.biUsed[k] = (B.biUsed[k] || 0) + 1; save();

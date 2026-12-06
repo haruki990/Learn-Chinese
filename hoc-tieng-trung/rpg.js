@@ -1075,7 +1075,9 @@ function gItemRow(it, shop) {
   const t = GT[it.tier - 1], eqd = S.eq[it.slot] === it.uid, cur = S.bag.find(i => i.uid === S.eq[it.slot]);
   const delta = cur && cur.uid !== it.uid ? gCPslot(it) - gCPslot(cur) : null;
   const xs = it.xs || [], gq = GQ[gQOf(it) - 1];
-  const chips = Object.keys(it.st).map(s => xs.includes(s)
+  const chips = Object.keys(it.st).map(s => it.hx === s // thuộc tính ẩn (đồ kết liễu boss thế giới, worldboss.js)
+    ? `<span class="chip" style="font-size:12px;padding:2px 7px;border-color:#c77dff;color:#c77dff;font-weight:700" title="Thuộc tính ẩn từ boss thế giới: +${it.hxv} ${GSTATN[s]} cộng thêm">🔮 ${GSTATN[s]} +${gStatOf(it, s)}</span>`
+    : xs.includes(s)
     ? `<span class="chip" style="font-size:12px;padding:2px 7px;border-color:${gq.c};color:${gq.c}" title="Thuộc tính thêm của ${gq.n}">✦ ${GSTATN[s]} +${gStatOf(it, s)}</span>`
     : `<span class="chip" style="font-size:12px;padding:2px 7px">${GSTATN[s]} +${gStatOf(it, s)}</span>`).join(' ');
   const fx = it.fx ? `<div class="mut" style="font-size:12px">${it.lvl >= gFxLv(it) ? '✨' : '🔒 (+' + gFxLv(it) + ')'} ${GFX[it.fx].n}: ${GFX[it.fx].d(gFxVal(it))}</div>` : '';
